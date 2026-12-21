@@ -27,6 +27,18 @@ func _init(l: Dictionary) -> void:
 		gates.append({"side": int(g.side), "line": int(g.line), "a": int(g.a), "len": int(g.len), "c": int(g.c), "lock": int(g.lock)})
 	for i in blocks.size(): _mark(i, i)
 
+## Foto da partida, para continuar depois. key muda se a fase mudar numa atualização.
+static func key(l: Dictionary) -> int: return JSON.stringify([l.cells, l.blocks, l.gates]).hash()
+
+func snapshot() -> Array: return blocks.map(func(b): return [b.x, b.y, b.c, b.in, b.alive])
+
+func restore(s: Array) -> void:
+	occ.fill(-1); alive = 0
+	for i in blocks.size():
+		var b: Dictionary = blocks[i]; b.x = s[i][0]; b.y = s[i][1]; b.c = s[i][2]; b.in = s[i][3]; b.alive = s[i][4]
+		if b.alive: _mark(i, i); alive += 1
+	removed = blocks.size() - alive
+
 func _mark(i: int, v: int) -> void:
 	for p in blocks[i].s: occ[(blocks[i].y + p.y) * w + blocks[i].x + p.x] = v
 

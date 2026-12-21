@@ -4,6 +4,7 @@ extends Node3D
 signal touched
 signal scored(world: Vector3, col: Color, cells: int)
 signal cleared
+signal changed             # algo mudou de lugar: hora de guardar a partida
 signal picked(i: int)      # em modo de ajuda (martelo/ímã)
 signal bump(amount: float)
 signal combo(world: Vector3, n: int)
@@ -55,8 +56,10 @@ func number(txt: String, size: int, parent: Node3D, y: float) -> Label3D:
 func to3(p: Vector2, i: int, y := 0.0) -> Vector3:
 	return Vector3(p.x + (lg.blocks[i].w - lg.w) * 0.5, y, p.y + (lg.blocks[i].h - lg.h) * 0.5)
 
-func build(level: Dictionary, n: int) -> void:
+func build(level: Dictionary, n: int, saved: Array = []) -> void:
 	lg = Logic.new(level)
+	for b in lg.blocks: total += b.s.size() * (2 if b.in >= 0 else 1)
+	if saved: lg.restore(saved)
 	tray = Node3D.new(); add_child(tray)
 	var tm := ShaderMaterial.new(); tm.shader = load("res://shaders/tray.gdshader"); tm.set_shader_parameter("board", Vector2(lg.w, lg.h))
 	if int(level.hard) == 2:
@@ -66,7 +69,8 @@ func build(level: Dictionary, n: int) -> void:
 	inst(mesh_of("res://assets/models/trays/%d.glb" % n), tm, tray)
 	for k in lg.gates.size(): _gate(k)
 	for i in lg.blocks.size():
-		_block(i); total += lg.blocks[i].s.size() * (2 if lg.blocks[i].in >= 0 else 1)
+		if lg.blocks[i].alive: _block(i)
+		else: views.append({"root": null, "mat": null, "mesh": null, "ice": null, "label": null})
 	crumbs = Crumbs.new(); add_child(crumbs); crumbs.setup(mesh_of("res://assets/models/crumb.glb"))
 
 func _gate(k: int) -> void:
@@ -79,7 +83,7 @@ func _gate(k: int) -> void:
 	v.frame = inst(mesh_of(p, "Frame"), m, r); v.roller = inst(mesh_of(p, "Roller"), m, r); v.roller.position = Vector3(0, 0.52, 0.25)
 	if lg.locked(k):
 		var sm := brick_mat(Color("dfe9ec"), Color("dfe9ec")); v.shutter = inst(mesh_of("res://assets/models/shutter_%d.glb" % g.len), sm, r)
-		v.label = number(str(g.lock), 96, r, 1.0); v.label.position.z = 0.24; v.label.global_basis = Basis(Vector3.RIGHT, -PI / 2)
+		v.label = number(str(g.lock - lg.removed), 96, r, 1.0); v.label.position.z = 0.24; v.label.global_basis = Basis(Vector3.RIGHT, -PI / 2)
 	gviews.append(v)
 
 func _block(i: int) -> void:
@@ -100,10 +104,10 @@ func _block(i: int) -> void:
 	if b.axis > 0:
 		var am := StandardMaterial3D.new(); am.albedo_color = Color.WHITE; am.emission_enabled = true; am.emission = Color(.25, .25, .25); am.roughness = .4
 		var a := inst(mesh_of("res://assets/models/arrow.glb"), am, r); a.position = top + Vector3(0, .67, 0); a.rotation.y = PI / 2 if b.axis == 2 else 0.0; a.scale = Vector3(.98, 1, .98)
-	if b.ice > 0:
+	if lg.frozen(i):
 		var im := ShaderMaterial.new(); im.shader = load("res://shaders/ice.gdshader")
 		v.ice = inst(mesh, im, r); v.ice.scale = Vector3((b.w + .02) / b.w, 1.2, (b.h + .02) / b.h)
-		v.label = number(str(b.ice), 120, r, 1.0); v.label.position += top
+		v.label = number(str(b.ice - lg.removed), 120, r, 1.0); v.label.position += top
 	views.append(v)
 
 ## Entrada: a bandeja cai na mesa e as peças chovem em cascata.
@@ -113,6 +117,7 @@ func intro() -> void:
 	t.tween_property(tray, "rotation", Vector3.ZERO, .5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var last := 0.0; var gap := minf(.05, .9 / views.size())
 	for i in views.size():
+		if views[i].root == null: continue
 		var r: Node3D = views[i].root; var to := r.position; var d := .42 + (to.z + to.x * .35 + lg.h * .5) * .045 + i * gap * .3; last = maxf(last, d)
 		r.position = to + Vector3(0, 8, 0); r.rotation = Vector3(randf_range(-.7, .7), randf_range(-.4, .4), randf_range(-.7, .7)); r.visible = false
 		var w := create_tween(); w.tween_interval(d); w.tween_callback(func(): r.visible = true)
@@ -172,7 +177,7 @@ func release() -> void:
 	t.tween_property(r, "position", to3(Vector2(c), i), .16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	t.tween_property(r, "rotation", Vector3.ZERO, .16); t.tween_method(func(x): views[i].mat.set_shader_parameter("glow", x), 1.0, 0.0, .18)
 	r.scale = Vector3(1.05, .86, 1.05); t.tween_property(r, "scale", Vector3.ONE, .28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Sfx.play("drop", randf_range(.95, 1.1), -4)
+	Sfx.play("drop", randf_range(.95, 1.1), -4); changed.emit()
 
 func wiggle(r: Node3D) -> void:
 	var t := create_tween()
@@ -204,7 +209,7 @@ func _pulse(g: int, a := 1.0) -> void:
 func _leave(i: int, c: Vector2i, g: int) -> void:
 	held = -1; lg.place(i, c)
 	var b: Dictionary = lg.blocks[i]; var gt: Dictionary = lg.gates[g]; var dir: Vector3 = DIRV[gt.side]; var col: Color = Pal.BLOCK[b.c]; var v: Dictionary = views[i]; var r: Node3D = v.root
-	var gone := lg.shred(i); var gp: Vector3 = gviews[g].root.global_position + dir * .22
+	var gone := lg.shred(i); changed.emit(); var gp: Vector3 = gviews[g].root.global_position + dir * .22
 	var wide: int = b.w if gt.side % 2 == 0 else b.h; var deep: int = b.h if gt.side % 2 == 0 else b.w
 	var side := Vector3(absf(dir.z), 0, absf(dir.x)); var base := to3(Vector2(c), i)
 	r.rotation = Vector3.ZERO; exiting += 1; gviews[g].spin = 7.0
@@ -265,7 +270,7 @@ func smash(list: Array, lift: bool) -> void:
 		if lift:
 			var t := create_tween(); t.tween_property(r, "position:y", 2.6, .45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.parallel().tween_property(r, "rotation", Vector3(randf_range(-.4, .4), randf_range(-1, 1), randf_range(-.4, .4)), .45); t.tween_callback(end); t.tween_callback(func(): Sfx.play("hit", 1.2, -4))
 		else: end.call(); Sfx.play("hit")
-	_after_removal()
+	_after_removal(); changed.emit()
 
 func same_color(i: int) -> Array:
 	var out := []

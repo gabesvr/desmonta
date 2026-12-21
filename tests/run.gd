@@ -5,7 +5,15 @@ func _init() -> void:
 	var ls: Array = JSON.parse_string(FileAccess.get_file_as_string("res://levels/levels.json")); var bad := 0
 	for n in ls.size():
 		var g := Logic.new(ls[n]); var err := ""
+		var half: int = ls[n].sol.size() / 2; var step := 0
 		for m in ls[n].sol:
+			# no meio da fase: guarda, passa pelo formato do arquivo e continua num tabuleiro novo
+			if step == half:
+				var c := ConfigFile.new(); c.set_value("p", "r", g.snapshot()); var d := ConfigFile.new(); d.parse(c.encode_to_text())
+				var g2 := Logic.new(ls[n]); g2.restore(d.get_value("p", "r"))
+				if g2.occ != g.occ or g2.removed != g.removed or g2.alive != g.alive or g2.snapshot() != g.snapshot(): err = "save diferente"; break
+				g = g2
+			step += 1
 			var i := int(m[0]); var goal := Vector2i(int(m[1]), int(m[2]))
 			if g.frozen(i): err = "peça %d congelada" % i; break
 			var p := Vector2(g.blocks[i].x, g.blocks[i].y); var way := g.path(i, goal)
@@ -21,6 +29,7 @@ func _init() -> void:
 	# arrastar às cegas nunca pode sobrepor peças nem sair do tabuleiro
 	var r := RandomNumberGenerator.new(); r.seed = 7
 	for n in ls.size():
+		if n and ls.slice(0, n).any(func(o): return Logic.key(o) == Logic.key(ls[n])): bad += 1; print("FASE %d repetida" % (n + 1))
 		var g := Logic.new(ls[n])
 		for t in 150:
 			var i := r.randi() % g.blocks.size(); var p := Vector2(g.blocks[i].x, g.blocks[i].y)

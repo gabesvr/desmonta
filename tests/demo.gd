@@ -20,9 +20,13 @@ func run(w: String) -> void:
 			for q in 200:
 				await get_tree().process_frame; mu = maxf(mu, AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("Music"), 0)); pk = maxf(pk, AudioServer.get_bus_peak_volume_left_db(0, 0))
 			print("AUDIO faixa=%s tocando=%s pico musica=%.1f dB geral=%.1f dB" % [Music.title, Music.p.playing, mu, pk])
+		"cont":   # abre depois de um "half" que foi morto no meio; ver tools/save_test.sh
+			m.home(); await wait(1.2); await shot("cont_home"); var q: int = Save.last; print("LAST %d" % q); m.game(q); await wait(3.2); await shot("cont_a")
+			print("VOLTOU %s relogio=%d/%d" % [JSON.stringify(m.board.lg.snapshot()).md5_text(), m.left, m.limit]); await play(q, m.levels[q - 1].sol.size() / 2)
+			print("DEPOIS fase=%d guardadas=%d" % [Save.level, Save.runs.size()])
 		"credits": m.home(); await wait(.8); m.credits(); await wait(.7); await shot("credits")
 		"home": m.home(); await wait(1.2); await shot("home")
-		"select": Save.level = 23; Save.stars = {1: 3, 2: 2, 3: 3, 13: 3, 14: 1, 22: 2}; m.select(); await wait(1.2); await shot("select")
+		"select": Save.level = 63; Save.stars = {1: 3, 2: 2, 3: 3, 13: 3, 14: 1, 50: 3, 60: 1, 62: 2}; m.select(); await wait(1.2); await shot("select")
 		"pause": m.game(12); await wait(2.2); m.pause(); await wait(.7); await shot("pause")
 		"lose": m.game(12); await wait(2.2); m.started = true; m.left = .1; await wait(1.6); await shot("lose")
 		"tools":
@@ -31,13 +35,16 @@ func run(w: String) -> void:
 				if m.board.lg.blocks[i].alive: m._boost("magnet"); var b: Dictionary = m.board.lg.blocks[i]; m.board.press(Vector2(b.x, b.y) + Vector2(b.s[0]) + Vector2(.5, .5)); break
 			await wait(.75); await shot("magnet"); await wait(1)
 		_:
+			if w.begins_with("half"):
+				var q := int(w.trim_prefix("half")); Save.level = q; m.game(q); await wait(3.0); await play(q, 0, m.levels[q - 1].sol.size() / 2); await shot("half")
+				print("PAROU %s relogio=%d" % [JSON.stringify(m.board.lg.snapshot()).md5_text(), m.left]); await wait(60); return
 			var still := w.begins_with("i"); var n := int(w.trim_prefix("i")); m.game(n); await wait(.75)
 			if not still: await shot("%d_intro" % n)
 			await wait(2.0); await shot("%d_a" % n)
 			if not still: await play(n)
-func play(n: int) -> void:
+func play(n: int, from := 0, to := 9999) -> void:
 	var b: Board = m.board; var c := 0; var sol: Array = m.levels[n - 1].sol
-	for s in sol:
+	for s in sol.slice(from, to):
 		var i := int(s[0]); var goal := Vector2i(int(s[1]), int(s[2])); var way := b.lg.path(i, goal)
 		if way.is_empty(): print("FASE %d ERRO caminho" % n); return
 		b.press(Vector2(b.lg.blocks[i].x, b.lg.blocks[i].y) + Vector2(b.lg.blocks[i].s[0]) + Vector2(.5, .5))
@@ -53,4 +60,5 @@ func play(n: int) -> void:
 			if c == 2 or c == sol.size() / 3: await wait(.13); await shot("%d_s%d" % [n, c])
 		else: b.release()
 		b.auto_target = null; await wait(.05)
+	if to < sol.size(): return
 	await wait(3.6); await shot("%d_win" % n); print("FASE %d ok, sobraram %d, venceu=%s" % [n, b.lg.alive, m.ended])

@@ -24,6 +24,11 @@ func send(from_global: Vector2, col: Color, share: float) -> void:
 		var mid := (a + b) * 0.5 + Vector2(randf_range(-160, 160), randf_range(-220, 60))
 		fly.append({"a": a + Vector2(randf_range(-40, 40), randf_range(-40, 40)), "b": b, "c": mid, "t": -0.12 - i * 0.022, "d": randf_range(0.5, 0.65), "col": col})
 
+## Partida continuada: já começa com o que tinha sido desmontado.
+func prefill(cols: Array, share: float) -> void:
+	var n := share * COLS * ROWS; debt = n - floorf(n)
+	for i in int(n): got.append(cols[i * cols.size() / int(n)]); drop.append(-.4 - i * .01)
+
 func fill_from(other: Jar) -> void:
 	got = other.got.duplicate()
 	for q in other.fly: got.append(q.col)

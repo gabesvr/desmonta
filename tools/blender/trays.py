@@ -1,9 +1,9 @@
 import sys, os, json; sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-i0, n = map(int, sys.argv[sys.argv.index('--')+1:])
+i0, n = map(int, sys.argv[sys.argv.index('--')+1:][:2])
 for i, l in enumerate(json.load(open(root+'/levels/levels.json'))):
-    if i % n != i0: continue
+    if i % n != i0 or ('--novos' in sys.argv and os.path.exists(f'{root}/assets/models/trays/{i+1}.glb')): continue
     clear(); W, H = l['w'], l['h']; cells = [(x, y) for y in range(H) for x in range(W) if l['cells'][y][x] == '.']
     hole = any(l["cells"][y][x] == "#" and 0 < x < W-1 and 0 < y < H-1 and all(l["cells"][y+b][x+a] is not None for a, b in ((0, 1), (1, 0))) for y in range(H) for x in range(W))
     outer = obj_from_bm(slab(cells, -.36, -.35, .40, .09 if hole else .30, .05 if hole else .09, 6, W/2, H/2, True), 'outer')

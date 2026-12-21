@@ -6,7 +6,7 @@
 
 [![Baixar](https://img.shields.io/github/v/release/gabesvr/desmonta?label=baixar&color=f0443c)](https://github.com/gabesvr/desmonta/releases/latest)
 ![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf)
-![40 fases](https://img.shields.io/badge/fases-40-8fd9cc)
+![80 fases](https://img.shields.io/badge/fases-80-8fd9cc)
 
 <img src="docs/jogo.gif" width="300" alt="Fase 9 sendo resolvida">
 
@@ -16,15 +16,16 @@
 
 | Sistema | Arquivo |
 |---|---|
-| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.2.0.apk](https://github.com/gabesvr/desmonta/releases/download/v0.2.0/Desmonta-0.2.0.apk) |
-| **Windows** 64 bits | [Desmonta-0.2.0-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.2.0/Desmonta-0.2.0-windows.zip) |
-| **Linux** 64 bits | [Desmonta-0.2.0-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.2.0/Desmonta-0.2.0-linux.tar.gz) |
+| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.3.0.apk](https://github.com/gabesvr/desmonta/releases/download/v0.3.0/Desmonta-0.3.0.apk) |
+| **Windows** 64 bits | [Desmonta-0.3.0-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.3.0/Desmonta-0.3.0-windows.zip) |
+| **Linux** 64 bits | [Desmonta-0.3.0-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.3.0/Desmonta-0.3.0-linux.tar.gz) |
 
 O jogo não está na Play Store: no Android, abra o APK e permita a instalação de fontes desconhecidas quando o celular pedir. No Windows, pode aparecer o aviso do SmartScreen, porque o programa não tem assinatura digital.
 
 ## O jogo
 
-- **40 fases**, com dificuldade crescente e fases xadrez no caminho
+- **80 fases**, com dificuldade crescente e fases xadrez no caminho; as últimas passam de 7 minutos no relógio
+- **Salva sozinho**: dá para sair no meio de uma fase e continuar de onde parou
 - **Gelo**, que só quebra quando outras peças saem
 - **Peças de duas camadas**, **portas trancadas** e peças que só andam em uma direção
 - **Congelar, Martelo e Ímã** para quando apertar
@@ -43,17 +44,20 @@ git clone https://github.com/gabesvr/desmonta.git && cd desmonta
 godot --headless --import                 # primeira vez
 godot --path .                            # jogar
 godot --headless -s tests/run.gd          # testes
+tools/save_test.sh 28                     # mata o jogo no meio da fase e confere o save
 mkdir -p build
 godot --headless --export-debug Android build/desmonta.apk
 godot --headless --export-release Windows build/Desmonta-windows.exe
 godot --headless --export-release Linux build/Desmonta-linux.x86_64
 ```
 
-Para criar fases, edite a tabela `sp` em `tools/gen.cpp` e rode:
+Para criar fases, edite as tabelas em `tools/gen.cpp` (`sp` para as fases 1 a 40, `pack2` para as 41 a 80) e rode:
 
 ```sh
-g++ -O2 -std=c++20 -pthread tools/gen.cpp -o build/gen
-./build/gen 5 > levels/levels.json
+g++ -O3 -march=native -std=c++20 -pthread tools/gen.cpp -o build/gen
+./build/gen 5 > build/pack1.json          # fases 1 a 40
+./build/gen 16 41 > build/pack2.json      # fases 41 a 80
+jq -c -s add build/pack1.json build/pack2.json > levels/levels.json
 tools/assets.sh --sem-icones && godot --headless --import
 ```
 

@@ -9,8 +9,10 @@ typedef vector<pair<int,int>> Shape;
 struct Blk{int c,x,y;Shape s;int axis=0,ice=0,in=-1;int w,h;};
 struct Gate{int side,line,a,len,c,lock=0;};
 struct Mv{int b,x,y,g;};
-struct Lvl{int W,H;vector<string> m;vector<Blk> b;vector<Gate> g;vector<Mv> sol;int moves=0;int firstExits=0;};
-struct Spec{vector<string> m;int nb;int nc;double fill;int big;int axis,ice,dbl,lock;int target;int hard;int checker;};
+struct Lvl{int W,H;vector<string> m;vector<Blk> b;vector<Gate> g;vector<Mv> sol;int moves=0;int firstExits=0;int prep=0,deep=0,out=0,room=0;   // room: arrumações possíveis quando travou
+  // rearrumar peças é o que dá trabalho; muitas seguidas sem nenhuma saída, mais ainda
+  double diff()const{return moves+prep+deep*2.;}};
+struct Spec{vector<string> m;int nb;int nc;double fill;int big;int axis,ice,dbl,lock;int target;int hard;int checker;double extra=0;};
 const int DX[4]={0,1,0,-1},DY[4]={-1,0,1,0};
 static void dims(Blk&b){b.w=b.h=0;for(auto&p:b.s){b.w=max(b.w,p.first+1);b.h=max(b.h,p.second+1);}}
 struct Solver{
@@ -37,41 +39,56 @@ struct Solver{
         B s=sh[i]<<np;if((s&~board)||(s&occ))continue;seen[np]=1;q[n++]=np;}}
     return false;}
   bool solve(size_t cap){
-    int n=L.b.size();string st(n,0);vector<int>col(n);vector<char>alive(n,1);for(int i=0;i<n;i++){st[i]=L.b[i].y*W+L.b[i].x;col[i]=L.b[i].c;}
-    int left=n,removed=0;L.sol.clear();L.firstExits=0;
-    {B all=0;for(int i=0;i<n;i++)all|=sh[i]<<st[i];for(int i=0;i<n;i++){B o=all&~(sh[i]<<st[i]);if(reach(i,st[i]%W,st[i]/W,o,0,[&](int x,int y){return exitGate(i,col[i],x,y,o,0)>=0;}))L.firstExits++;}}
+    static thread_local vector<uint8_t> st;static thread_local vector<int> par;static thread_local vector<Mv> mv;static thread_local vector<uint64_t> hs,tab;
+    size_t ts=1;while(ts<cap*4+1024)ts<<=1;
+    int n=L.b.size();vector<uint8_t> cur(n);vector<int>col(n),in2(n);vector<char>alive(n,1);for(int i=0;i<n;i++){cur[i]=L.b[i].y*W+L.b[i].x;col[i]=L.b[i].c;in2[i]=L.b[i].in;}
+    int left=n,removed=0;L.sol.clear();L.firstExits=0;L.prep=0;L.deep=0;L.out=0;
+    {B all=0;for(int i=0;i<n;i++)all|=sh[i]<<cur[i];for(int i=0;i<n;i++){B o=all&~(sh[i]<<cur[i]);if(reach(i,cur[i]%W,cur[i]/W,o,0,[&](int x,int y){return exitGate(i,col[i],x,y,o,0)>=0;}))L.firstExits++;}}
+    auto mix=[](uint64_t x){x+=0x9e3779b97f4a7c15ull;x=(x^(x>>30))*0xbf58476d1ce4e5b9ull;x=(x^(x>>27))*0x94d049bb133111ebull;return x^(x>>31);};
     while(left){
-      struct N{string s;int par;Mv m;};vector<N> q;unordered_set<string> seen;q.push_back({st,-1,{-1,0,0,-1}});seen.insert(st);
+      vector<uint64_t> cls(n);for(int i=0;i<n;i++)cls[i]=mix((uint64_t)sh[i])^mix((uint64_t)(sh[i]>>64)+77)^mix(col[i]*1000+in2[i]*50+L.b[i].axis*7+(L.b[i].ice>removed?L.b[i].ice*100000:0)+12345);
+      auto Z=[&](int i,int p){return mix(cls[i]+p*0x1234567ull);};
+      tab.assign(ts,0);auto ins=[&](uint64_t h){if(!h)h=1;size_t k=h&(ts-1);while(tab[k]){if(tab[k]==h)return false;k=(k+1)&(ts-1);}tab[k]=h;return true;};
+      st.assign(cur.begin(),cur.end());par.assign(1,-1);mv.assign(1,{-1,0,0,-1});uint64_t h0=0;for(int i=0;i<n;i++)if(alive[i])h0+=Z(i,cur[i]);hs.assign(1,h0);ins(h0);
       bool found=false;Mv ex{};int fi=-1;
-      for(size_t h=0;h<q.size()&&!found;h++){string cur=q[h].s;B all=0;for(int i=0;i<n;i++)if(alive[i])all|=sh[i]<<cur[i];
+      for(size_t h=0;h<par.size()&&!found;h++){copy(st.begin()+h*n,st.begin()+(h+1)*n,cur.begin());B all=0;for(int i=0;i<n;i++)if(alive[i])all|=sh[i]<<cur[i];
         for(int i=0;i<n&&!found;i++)if(alive[i]){B o=all&~(sh[i]<<cur[i]);
           if(reach(i,cur[i]%W,cur[i]/W,o,removed,[&](int x,int y){int g=exitGate(i,col[i],x,y,o,removed);if(g>=0){ex={i,x,y,g};return true;}return false;})){found=true;fi=h;}}
-        if(found)break;if(q.size()>cap)return false;
-        for(int i=0;i<n;i++)if(alive[i]){B o=all&~(sh[i]<<cur[i]);
-          reach(i,cur[i]%W,cur[i]/W,o,removed,[&](int x,int y){string t=cur;t[i]=y*W+x;if(seen.insert(t).second)q.push_back({t,(int)h,{i,x,y,-1}});return false;});}}
-      if(!found)return false;
-      vector<Mv> path;for(int k=fi;k>0;k=q[k].par)path.push_back(q[k].m);reverse(path.begin(),path.end());
+        if(found)break;if(par.size()>cap){L.room=par.size();return false;}
+        uint64_t hh=hs[h];
+        for(int i=0;i<n;i++)if(alive[i]){B o=all&~(sh[i]<<cur[i]);uint64_t base=hh-Z(i,cur[i]);
+          reach(i,cur[i]%W,cur[i]/W,o,removed,[&](int x,int y){int p=y*W+x;uint64_t nh=base+Z(i,p);if(par.size()<cap*2&&ins(nh)){size_t q=st.size();st.resize(q+n);copy(cur.begin(),cur.end(),st.begin()+q);st[q+i]=p;par.push_back(h);mv.push_back({i,x,y,-1});hs.push_back(nh);}return false;});}}
+      if(!found){L.room=par.size();return false;}
+      vector<Mv> path;for(int k=fi;k>0;k=par[k])path.push_back(mv[k]);reverse(path.begin(),path.end());
+      L.prep+=path.size();L.deep=max(L.deep,(int)path.size());
       for(auto&m:path)L.sol.push_back(m);L.sol.push_back(ex);
-      st=q[fi].s;st[ex.b]=ex.y*W+ex.x;
-      if(L.b[ex.b].in>=0&&col[ex.b]!=L.b[ex.b].in)col[ex.b]=L.b[ex.b].in;else{alive[ex.b]=0;left--;removed++;}
+      copy(st.begin()+(size_t)fi*n,st.begin()+(size_t)(fi+1)*n,cur.begin());cur[ex.b]=ex.y*W+ex.x;
+      L.out++;if(in2[ex.b]>=0&&col[ex.b]!=in2[ex.b]){col[ex.b]=in2[ex.b];in2[ex.b]=-1;}else{alive[ex.b]=0;left--;removed++;}
     }
     L.moves=L.sol.size();return true;}
 };
 Shape S(vector<string> r){Shape s;for(int y=0;y<(int)r.size();y++)for(int x=0;x<(int)r[y].size();x++)if(r[y][x]=='#')s.push_back({x,y});return s;}
 vector<Shape> smallS={S({"#"}),S({"##"}),S({"#","#"}),S({"##"}),S({"#","#"}),S({"###"}),S({"#","#","#"}),S({"##","# "}),S({"##"," #"}),S({"# ","##"}),S({" #","##"})};
 vector<Shape> bigS={S({"##","##"}),S({"##","##"}),S({"###","###"}),S({"##","##","##"}),S({"###","#  "}),S({"###","  #"}),S({"# ","# ","##"}),S({" #"," #","##"}),S({"##","# ","# "}),S({"##"," #"," #"}),S({"###"," # "}),S({" # ","###"}),S({"# ","##","# "}),S({" #","##"," #"}),S({" # ","###"," # "}),S({"## "," ##"}),S({" #","##","# "}),S({"####"}),S({"#","#","#","#"})};
+// peças grandes que se enganchem umas nas outras (só a partir da fase 41)
+vector<Shape> hookS={S({"###","# #"}),S({"# #","###"}),S({"##","# ","##"}),S({"##"," #","##"}),S({"###","#  ","#  "}),S({"###","  #","  #"}),S({"#  ","#  ","###"}),S({"  #","  #","###"})};
+// a peça cabe na porta? A que só anda numa direção precisa já estar na linha dela.
+bool lines(const Blk&b,const Gate&g){bool v=g.side%2==0;if((v?b.w:b.h)>g.len||(b.axis==1&&v)||(b.axis==2&&!v))return false;
+  if(!b.axis)return true;int lo=v?b.x:b.y;return lo>=g.a&&lo+(v?b.w:b.h)<=g.a+g.len;}
 bool make(const Spec&sp,mt19937&r,Lvl&L){
   auto R=[&](int n){return (int)(r()%n);};
   L=Lvl();L.m=sp.m;L.H=sp.m.size();L.W=sp.m[0].size();vector<string> occ=sp.m;int cells=0;for(auto&s:occ)for(char c:s)cells+=c=='.';
   vector<int> pal={0,1,2,3,4,5,6,7};shuffle(pal.begin(),pal.end(),r);
   // cores parecidas não aparecem juntas em fases com poucas cores
   pal.resize(sp.nc);
-  auto put=[&](Shape s,int c)->bool{Blk b;b.s=s;b.c=c;dims(b);for(int t=0;t<30;t++){b.x=R(L.W);b.y=R(L.H);bool ok=b.x+b.w<=L.W&&b.y+b.h<=L.H;
+  auto put=[&](Shape s,int c)->bool{Blk b;b.s=s;b.c=c;dims(b);for(int t=0;t<(sp.extra?200:30);t++){b.x=R(L.W);b.y=R(L.H);bool ok=b.x+b.w<=L.W&&b.y+b.h<=L.H;
       if(ok)for(auto&p:s)if(occ[b.y+p.second][b.x+p.first]!='.'){ok=false;break;}
       if(ok){for(auto&p:s)occ[b.y+p.second][b.x+p.first]='x';L.b.push_back(b);return true;}}return false;};
   if(sp.checker){for(int i=0;i<sp.nb;i++)if(!put(bigS[R(15)],pal[i%sp.nc]))return false;
     for(int y=0;y<L.H;y++)for(int x=0;x<L.W;x++)if(occ[y][x]=='.'){Blk b;b.s=S({"#"});b.c=(x+y)%2?8:9;b.x=x;b.y=y;dims(b);L.b.push_back(b);}
-  }else{int used=0;for(int i=0;i<sp.nb;i++){Shape s=R(100)<sp.big?bigS[R(bigS.size())]:smallS[R(smallS.size())];if(!put(s,pal[i%sp.nc]))return false;used+=s.size();}
+  }else{int used=0;vector<Shape> pick;for(int i=0;i<sp.nb;i++)pick.push_back(R(100)<sp.extra?hookS[R(hookS.size())]:R(100)<sp.big?bigS[R(bigS.size())]:smallS[R(smallS.size())]);
+    if(sp.extra)stable_sort(pick.begin(),pick.end(),[](const Shape&a,const Shape&b){return a.size()>b.size();});   // grandes primeiro, senão não cabem
+    for(int i=0;i<sp.nb;i++){if(!put(pick[i],pal[i%sp.nc]))return false;used+=pick[i].size();}
     double f=(double)used/cells;if(f<sp.fill-.07||f>sp.fill+.07)return false;}
   int n=L.b.size();auto pick=[&](int k,auto f){for(int t=0,c=0;t<60&&c<k;t++){if(f(L.b[R(n)]))c++;}};
   pick(sp.axis,[&](Blk&b){if(b.axis||b.s.size()<2||b.c>7)return false;b.axis=1+R(2);return true;});
@@ -80,23 +97,91 @@ bool make(const Spec&sp,mt19937&r,Lvl&L){
   vector<int> cols(pal);if(sp.checker){cols.push_back(8);cols.push_back(9);}
   set<pair<int,int>> usedOut;auto inb=[&](int x,int y){return x>=0&&y>=0&&x<L.W&&y<L.H&&L.m[y][x]=='.';};
   for(int c:cols){vector<int> need;for(int i=0;i<n;i++)if(L.b[i].c==c||L.b[i].in==c)need.push_back(i);
-    for(int tries=0;!need.empty()&&tries<80;tries++){Gate g;g.c=c;g.side=R(4);bool v=g.side%2==0;auto&b=L.b[need[0]];
+    for(int tries=0;!need.empty()&&tries<(sp.extra?400:80);tries++){Gate g;g.c=c;g.side=R(4);bool v=g.side%2==0;auto&b=L.b[need[0]];
       if(b.axis==1&&v)continue;if(b.axis==2&&!v)continue;g.len=v?b.w:b.h;if(R(3)==0&&g.len<3)g.len++;
-      int x=R(L.W),y=R(L.H);g.a=v?x:y;g.line=v?y:x;bool ok=true;vector<pair<int,int>> o;
+      int x=R(L.W),y=R(L.H);if(sp.extra&&b.axis)(v?x:y)=v?b.x:b.y;g.a=v?x:y;g.line=v?y:x;bool ok=true;vector<pair<int,int>> o;
       for(int k=0;k<g.len&&ok;k++){int cx=v?x+k:x,cy=v?y:y+k;int ox=cx+DX[g.side],oy=cy+DY[g.side];if(!inb(cx,cy)||inb(ox,oy)||usedOut.count({ox,oy}))ok=false;
         // a porta precisa de espaço livre do lado de fora
         if(ok&&inb(ox+DX[g.side],oy+DY[g.side]))ok=false;o.push_back({ox,oy});}
       if(!ok)continue;for(auto&p:o)usedOut.insert(p);L.g.push_back(g);
-      vector<int> rest;for(int i:need){auto&k=L.b[i];bool fit=(v?k.w:k.h)<=g.len&&!(k.axis==1&&v)&&!(k.axis==2&&!v);if(!fit)rest.push_back(i);}need=rest;}
+      vector<int> rest;for(int i:need){auto&k=L.b[i];bool fit=sp.extra?lines(k,g):(v?k.w:k.h)<=g.len&&!(k.axis==1&&v)&&!(k.axis==2&&!v);if(!fit)rest.push_back(i);}need=rest;}
     if(!need.empty())return false;}
-  if((int)L.g.size()>(sp.checker?sp.nc+3:sp.nc+2))return false;
+  if((int)L.g.size()>(sp.nc+(sp.extra?4:sp.checker?3:2)))return false;
   for(int i=0;i<sp.lock;i++)L.g[R(L.g.size())].lock=2+R(max(1,n/2-1));
   return true;}
 vector<string> rect(int w,int h){return vector<string>(h,string(w,'.'));}
 vector<string> cut(vector<string> m,int x,int y,int w,int h){for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++)m[j][i]='#';return m;}
 vector<string> corners(int w,int h){auto m=rect(w,h);m[0][0]=m[0][w-1]=m[h-1][0]=m[h-1][w-1]='#';return m;}
+void show(const Lvl&L,int num,int hard,int time,bool last){
+  fprintf(stderr,"fase %d: %dx%d pecas %zu portas %zu movs %d arrumar %d seguidas %d livres %d tempo %d dif %.0f\n",num,L.W,L.H,L.b.size(),L.g.size(),L.moves,L.prep,L.deep,L.firstExits,time,L.diff());
+  printf("{\"w\":%d,\"h\":%d,\"hard\":%d,\"time\":%d,\"cells\":[",L.W,L.H,hard,time);
+  for(int y=0;y<L.H;y++)printf("%s\"%s\"",y?",":"",L.m[y].c_str());printf("],\"blocks\":[");
+  for(size_t i=0;i<L.b.size();i++){auto&b=L.b[i];printf("%s{\"c\":%d,\"x\":%d,\"y\":%d,\"axis\":%d,\"ice\":%d,\"in\":%d,\"s\":[",i?",":"",b.c,b.x,b.y,b.axis,b.ice,b.in);
+    for(size_t j=0;j<b.s.size();j++)printf("%s[%d,%d]",j?",":"",b.s[j].first,b.s[j].second);printf("]}");}
+  printf("],\"gates\":[");for(size_t i=0;i<L.g.size();i++){auto&g=L.g[i];printf("%s{\"side\":%d,\"line\":%d,\"a\":%d,\"len\":%d,\"c\":%d,\"lock\":%d}",i?",":"",g.side,g.line,g.a,g.len,g.c,g.lock);}
+  printf("],\"sol\":[");for(size_t i=0;i<L.sol.size();i++)printf("%s[%d,%d,%d,%d]",i?",":"",L.sol[i].b,L.sol[i].x,L.sol[i].y,L.sol[i].g);
+  printf("]}%s\n",last?"":",");fflush(stdout);}
+// ---------- fases 41 a 80: em vez de só sortear, melhora a fase aos poucos ----------
+bool mutate(Lvl&L,mt19937&r){
+  auto R=[&](int n){return (int)(r()%n);};int n=L.b.size();
+  vector<string> occ=L.m;for(auto&b:L.b)for(auto&p:b.s)occ[b.y+p.second][b.x+p.first]='x';
+  auto lift=[&](Blk&b,char c){for(auto&p:b.s)occ[b.y+p.second][b.x+p.first]=c;};
+  auto fit=[&](const Blk&b,int x,int y){if(x<0||y<0||x+b.w>L.W||y+b.h>L.H)return false;for(auto&p:b.s)if(occ[y+p.second][x+p.first]!='.')return false;return true;};
+  auto inb=[&](int x,int y){return x>=0&&y>=0&&x<L.W&&y<L.H&&L.m[y][x]=='.';};
+  int k=R(100);
+  if(k<45){auto&b=L.b[R(n)];lift(b,'.');for(int t=0;t<40;t++){int x=R(L.W),y=R(L.H);if((x!=b.x||y!=b.y)&&fit(b,x,y)){b.x=x;b.y=y;return true;}}return false;}
+  if(k<60){int i=R(n),j=R(n);if(i==j)return false;auto&a=L.b[i];auto&b=L.b[j];lift(a,'.');lift(b,'.');int ax=a.x,ay=a.y;if(!fit(a,b.x,b.y))return false;int bx=b.x,by=b.y;a.x=bx;a.y=by;lift(a,'x');if(!fit(b,ax,ay))return false;b.x=ax;b.y=ay;return true;}
+  if(k<70){int i=R(n),j=R(n);if(L.b[i].c==L.b[j].c||L.b[i].in==L.b[j].c||L.b[j].in==L.b[i].c)return false;swap(L.b[i].c,L.b[j].c);return true;}
+  if(k<85){int gi=R(L.g.size());auto g=L.g[gi];set<pair<int,int>> used;for(size_t q=0;q<L.g.size();q++)if((int)q!=gi){auto&o=L.g[q];for(int z=0;z<o.len;z++){bool v=o.side%2==0;used.insert({(v?o.a+z:o.line)+DX[o.side],(v?o.line:o.a+z)+DY[o.side]});}}
+    for(int t=0;t<60;t++){g.side=R(4);bool v=g.side%2==0;int x=R(L.W),y=R(L.H);g.a=v?x:y;g.line=v?y:x;bool ok=true;
+      for(int z=0;z<g.len&&ok;z++){int cx=v?x+z:x,cy=v?y:y+z,ox=cx+DX[g.side],oy=cy+DY[g.side];if(!inb(cx,cy)||inb(ox,oy)||used.count({ox,oy})||inb(ox+DX[g.side],oy+DY[g.side]))ok=false;}
+      if(ok){L.g[gi]=g;return true;}}return false;}
+  if(k<90){size_t i=R(L.g.size()),j=R(L.g.size());if(L.g[i].c==L.g[j].c)return false;swap(L.g[i].c,L.g[j].c);return true;}
+  if(k<94){for(int t=0;t<20;t++){auto&b=L.b[R(n)];if(b.ice){b.ice=1+R(max(2,n*2/3));return true;}}return false;}
+  if(k<97){for(int t=0;t<20;t++){auto&g=L.g[R(L.g.size())];if(g.lock){g.lock=2+R(max(1,n*2/3));return true;}}return false;}
+  for(int t=0;t<20;t++){auto&b=L.b[R(n)];if(b.axis){b.axis=3-b.axis;return true;}}return false;}
+// toda camada de toda peça tem uma porta onde cabe? (barato, evita procurar solução à toa)
+bool sane(const Lvl&L){for(auto&b:L.b)for(int c:{b.c,b.in}){if(c<0)continue;bool ok=false;for(auto&g:L.g)if(g.c==c&&lines(b,g))ok=true;if(!ok)return false;}
+  return true;}
+int pack2(double secs,int only){
+  auto U=[](int w,int h,int d){return cut(rect(w,h),w/2-1,0,w%2?3:2,d);};
+  typedef vector<string> M;auto hole=[](M m,int x,int y,int w,int h){return cut(m,x,y,w,h);};
+  auto two=[&](M m,int x,int y,int w,int h){int W=m[0].size(),H=m.size();return cut(cut(m,x,y,w,h),W-x-w,H-y-h,w,h);};   // recorte e o seu oposto
+  auto sym=[&](M m,int x,int y,int w,int h){int W=m[0].size();return cut(cut(m,x,y,w,h),W-x-w,y,w,h);};                 // espelhado
+  auto four=[&](M m,int w,int h){int H=m.size();return sym(sym(m,0,0,w,h),0,H-h,w,h);};
+  struct P{M m;int nb,nc;double fill;int big,axis,ice,dbl,lock,extra;};
+  vector<P> v={ // mapa, peças, cores, ocupação, %grandes, eixo, gelo, dupla, trava, %gancho
+   {rect(7,8),11,6,.60,55,2,2,2,1,10},{corners(7,9),12,6,.60,55,2,2,2,1,10},{two(rect(8,8),0,0,2,2),11,6,.60,55,2,2,2,1,15},{hole(rect(7,9),3,4,1,1),12,6,.60,55,2,2,2,1,15},{rect(7,9),13,6,.61,55,3,2,2,1,15},
+   {sym(rect(8,8),0,3,1,2),12,6,.60,55,2,2,2,1,15},{four(rect(8,9),1,2),13,6,.61,55,2,3,2,1,15},{hole(rect(8,8),3,3,2,2),12,6,.60,55,2,2,2,1,15},{rect(8,8),13,7,.61,55,3,2,3,1,15},{},
+   {two(rect(8,9),0,0,3,2),13,7,.61,55,3,2,3,1,20},{hole(corners(8,9),3,4,2,1),13,7,.61,55,3,3,2,1,20},{sym(rect(9,8),0,0,2,2),13,7,.61,55,3,2,3,1,20},{rect(7,10),14,7,.62,55,3,3,3,1,20},{hole(hole(rect(8,9),2,2,1,1),5,6,1,1),14,7,.61,55,3,3,3,2,20},
+   {two(rect(8,10),0,3,2,2),14,7,.61,55,3,3,3,1,20},{four(rect(9,9),2,2),13,7,.62,55,3,3,3,2,20},{corners(8,9),14,7,.63,60,3,3,3,1,20},{hole(rect(9,8),4,2,1,4),14,7,.61,55,3,3,3,2,20},{},
+   {sym(rect(8,10),0,4,2,2),14,7,.62,60,3,3,3,2,25},{two(rect(9,9),0,0,3,3),14,7,.62,60,3,3,3,2,25},{hole(rect(8,10),3,4,2,2),15,7,.62,60,3,3,4,2,25},{hole(four(rect(9,9),1,1),4,4,1,1),16,8,.62,60,3,3,3,2,25},{rect(8,9),15,8,.64,60,4,3,4,2,25},
+   {four(rect(8,10),2,2),14,7,.63,60,3,4,4,2,25},{hole(hole(rect(9,9),0,4,2,1),7,4,2,1),16,8,.63,60,4,3,4,2,25},{two(rect(9,10),0,0,2,4),15,8,.63,60,4,4,4,2,25},{hole(rect(8,10),3,3,1,4),16,8,.63,60,4,4,4,2,25},{},
+   {hole(hole(rect(9,9),2,2,1,1),6,6,1,1),17,8,.64,60,4,4,4,2,30},{four(rect(9,10),2,2),16,8,.64,60,4,4,4,2,30},{sym(rect(9,10),0,4,2,2),17,8,.64,60,4,4,4,2,30},{two(rect(8,11),0,0,2,3),16,8,.64,60,4,4,4,3,30},{hole(rect(9,10),3,4,3,2),17,8,.65,60,4,4,5,2,30},
+   {corners(8,11),18,8,.65,60,4,4,5,3,30},{two(rect(9,11),0,4,3,2),18,8,.65,60,4,5,5,3,30},{hole(hole(rect(9,10),4,2,1,2),4,6,1,2),18,8,.65,60,5,5,5,3,30},{hole(four(rect(9,11),1,2),4,5,1,1),19,8,.66,60,5,5,6,3,30},{}};
+  vector<Spec> ck={{U(8,9,4),5,5,.4,100,0,1,1,1,0,2,1,15},{hole(four(rect(9,9),1,1),3,3,3,3),5,5,.4,100,0,2,2,1,0,2,1,25},{two(rect(9,10),0,3,3,2),6,6,.4,100,0,2,2,2,0,2,1,35},{hole(corners(9,11),3,4,3,3),7,7,.4,100,1,3,3,2,0,2,1,40}};
+  for(int k=0;k<40;k++){if(only&&k+1!=only)continue;int num=41+k;bool chk=k%10==9;P&p=v[k];Lvl best;double bs=-1e9;long tot=0;mutex mu;vector<thread> th;auto t0=chrono::steady_clock::now();
+    Spec sp=chk?ck[k/10]:Spec{p.m,p.nb,p.nc,.57+(p.fill-.6)*.3,p.big,p.axis,p.ice,p.dbl,p.lock,0,0,0,(double)p.extra};
+    double goal=getenv("MAX")?1000:chk?110+k/10*22:62+k*1.65;   // antes: fases normais perto de 50, a 40 mede 93
+    size_t cap=chk?20000:15000+k*600;
+    auto left=[&]{return secs-chrono::duration<double>(chrono::steady_clock::now()-t0).count();};
+    auto layers=[](const Lvl&L){int n=0;for(auto&b:L.b)n+=1+(b.in>=0);return n;};
+    auto score=[&](const Lvl&L){int lone=0;for(auto&b:L.b)lone+=b.s.size()==1&&b.c<8;if((int)L.out<layers(L))return -5000.+L.out*20+log2(1.+L.room);double d=L.diff();return -fabs(d-goal)-max(0,L.firstExits-2)*2.-lone*.7;};
+    for(int t=0;t<12;t++)th.emplace_back([&,t]{mt19937 r(77000*num+t);
+      while(left()>0){Lvl cur;bool ok=false;while(!ok&&left()>0){if(!make(sp,r,cur)||!sane(cur))continue;ok=Solver(cur).solve(chk?20000:1500)||!chk;}if(!ok)break;
+        double cs=score(cur);auto keep=[&]{lock_guard<mutex> l(mu);tot++;if(cs>bs){bs=cs;best=cur;}};keep();if(chk)continue;
+        long stuck=0;auto s0=left();double span=min(secs/3,s0);
+        while(left()>0&&s0-left()<span){double T=cs<-4000?6:4.*(1-(s0-left())/span)+.2;Lvl nx=cur;int m=1+(r()%4==0);bool good=true;while(m--)good&=mutate(nx,r);if(!good||!sane(nx)){if(++stuck>200000)break;continue;}if(!Solver(nx).solve(cs<-4000?1500:cap)&&cs>-4000)continue;
+          double ns=score(nx);if(ns>=cs||exp((ns-cs)/T)>(r()%100000)/1e5){cur=nx;cs=ns;keep();}if(bs>-.6)return;}}});
+    for(auto&t:th)t.join();
+    if(bs<-4000||best.b.empty()){fprintf(stderr,"fase %d SEM SOLUCAO\n",num);return 1;}
+    int hard=chk?2:num%5==0||(num>60&&num%3==0)?1:0;if(num>75&&hard==1)hard=2;
+    int time=chk?(int)ceil((30+best.moves*2.7+best.prep*2.5)/5)*5:(int)ceil((40+best.moves*4.5+best.prep*3.)/5)*5;
+    fprintf(stderr,"[%ld] ",tot);show(best,num,hard,time,k==39||only);}
+  return 0;}
 int main(int ac,char**av){
   double secs=ac>1?atof(av[1]):6;
+  if(ac>2&&string(av[2])=="41"){printf("[\n");int e=pack2(secs,ac>3?atoi(av[3]):0);printf("]\n");return e;}
   auto U=[&](int w,int h,int d){return cut(rect(w,h),w/2-1+(w%2?0:0),0,w%2?3:2,d);};
   vector<Spec> sp={ // mapa, peças, cores, ocupação, %grandes, eixo, gelo, dupla, trava, alvo, dificuldade, xadrez
    {rect(4,4),2,1,.25,0,0,0,0,0,2,0,0},{rect(4,5),3,2,.35,20,0,0,0,0,4,0,0},{rect(5,5),4,3,.45,40,0,0,0,0,6,0,0},{rect(5,6),6,3,.52,40,0,0,0,0,9,0,0},
@@ -121,12 +206,5 @@ int main(int ac,char**av){
     for(auto&t:th)t.join();
     if(bs<-1e8){fprintf(stderr,"fase %zu SEM SOLUCAO\n",k+1);return 1;}
     auto&L=best;double per=sp[k].checker?2.6:sp[k].hard?4.:5.;int time=max(45,(int)ceil((25+L.moves*per)/5)*5);if(k==0)time=0;
-    fprintf(stderr,"fase %zu: %dx%d pecas %zu portas %zu movs %d (alvo %d) livres %d tempo %d [%ld]\n",k+1,L.W,L.H,L.b.size(),L.g.size(),L.moves,sp[k].target,L.firstExits,time,tot);
-    printf("{\"w\":%d,\"h\":%d,\"hard\":%d,\"time\":%d,\"cells\":[",L.W,L.H,sp[k].hard,time);
-    for(int y=0;y<L.H;y++)printf("%s\"%s\"",y?",":"",L.m[y].c_str());printf("],\"blocks\":[");
-    for(size_t i=0;i<L.b.size();i++){auto&b=L.b[i];printf("%s{\"c\":%d,\"x\":%d,\"y\":%d,\"axis\":%d,\"ice\":%d,\"in\":%d,\"s\":[",i?",":"",b.c,b.x,b.y,b.axis,b.ice,b.in);
-      for(size_t j=0;j<b.s.size();j++)printf("%s[%d,%d]",j?",":"",b.s[j].first,b.s[j].second);printf("]}");}
-    printf("],\"gates\":[");for(size_t i=0;i<L.g.size();i++){auto&g=L.g[i];printf("%s{\"side\":%d,\"line\":%d,\"a\":%d,\"len\":%d,\"c\":%d,\"lock\":%d}",i?",":"",g.side,g.line,g.a,g.len,g.c,g.lock);}
-    printf("],\"sol\":[");for(size_t i=0;i<L.sol.size();i++)printf("%s[%d,%d,%d,%d]",i?",":"",L.sol[i].b,L.sol[i].x,L.sol[i].y,L.sol[i].g);
-    printf("]}%s\n",k+1<sp.size()?",":"");fflush(stdout);}
+    show(L,k+1,sp[k].hard,time,k+1==sp.size());}
   printf("]\n");}

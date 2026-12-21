@@ -12,7 +12,10 @@ def block(s, name):
             for b in (.25, .75): stud(st, x+a-w/2, -(y+b)+h/2, .555)
     return join(name, [(body, 0), (st, 1)])
 for s in shapes:
-    clear(); k = '_'.join('%d%d' % c for c in s); block(s, 'b'); export(f'{root}/assets/models/blocks/{k}.glb')
+    k = '_'.join('%d%d' % c for c in s)
+    if '--novos' in sys.argv and os.path.exists(f'{root}/assets/models/blocks/{k}.glb'): continue
+    clear(); block(s, 'b'); export(f'{root}/assets/models/blocks/{k}.glb')
+if '--novos' in sys.argv: print('BLOCOS', len(shapes)); sys.exit(0)
 def arrow_bm(pts, z0, z1, bev=.02):
     bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y, z0)) for x, y in pts])
     r = bmesh.ops.extrude_face_region(bm, geom=[f])
