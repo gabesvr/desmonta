@@ -1,6 +1,10 @@
 extends Node3D
-## Fluxo do jogo: início, fases, partida, vitória e derrota.
+## Fluxo do jogo: início, fases, partida, vitória e dicas.
 const PRICE := {"freeze": 100, "hammer": 150, "magnet": 250}
+const HELP_AFTER := 45.0      # segundos sem sair nenhuma peça até a primeira dica
+const HELP_MORE := 15.0       # depois, até mostrar o caminho
+const STAR_OFF := Color(.35, .6, .6, .28)
+const STAR := [0.6, 0.85]     # fração do tempo da fase para 3 e para 2 estrelas
 const NAMES := {"freeze": "Congelar", "hammer": "Martelo", "magnet": "Ímã"}
 const TIPS := {1: "Arraste a peça até a porta da mesma cor", 6: "A seta mostra para onde a peça desliza", 8: "Peças só saem se couberem na porta", 10: "Fase xadrez: comece perto das portas",
 	11: "O gelo quebra quando outras peças saem", 16: "Pinos de outra cor: a peça tem duas camadas", 21: "Porta trancada: tire outras peças para abrir",
@@ -17,7 +21,7 @@ var petals: Petals
 var mascot: TextureRect
 var toys: Node3D               # peças caindo no fundo da tela inicial
 var n := 1
-var left := 0.0
+var spent := 0.0              # segundos gastos na fase
 var limit := 0.0
 var saved_at := 0.0           # quando a partida foi guardada pela última vez
 var running := false
@@ -35,7 +39,15 @@ var boosters := {}
 var mode := ""
 var frost_r: ColorRect
 var hand: TextureRect
-var last_tick := 0
+var stars_ui: Array = []
+var lit := 3                  # estrelas que ainda dá para ganhar
+var stuck := 0.0              # segundos desde a última peça que saiu
+var help_at := HELP_AFTER
+var help_stage := 0           # 0 nada, 1 mostrou a peça, 2 mostrou o caminho
+var plan: Array = []          # arrastes até a próxima saída
+var solver: Solver
+var threads: Array = []       # buscas ainda rodando
+var aid: Array = []           # o que a dica pôs na tela
 var safe_top := 0.0
 var safe_bot := 0.0
 
@@ -107,17 +119,22 @@ func _process(dt: float) -> void:
 	frost = maxf(0, frost - (dt if running and not pop else 0.0)); var k: float = frost_r.material.get_shader_parameter("k") if frost_r.material.get_shader_parameter("k") != null else 0.0
 	frost_r.material.set_shader_parameter("k", move_toward(k, 1.0 if frost > 0 else 0.0, dt * 3))
 	if running and started and not pop and limit > 0 and frost <= 0 and not ended:
-		left = maxf(0, left - dt); _clock(); saved_at += dt
-		if saved_at > 5 and left > 0: _keep()
-		if left <= 0: lose()
+		spent += dt; _clock(); saved_at += dt
+		if saved_at > 5: _keep()
+	if running and not pop and board.live and not ended:
+		stuck += dt
+		if stuck >= help_at and mode == "" and board.held < 0 and not hand and not solver: _help()
 
 func _clock() -> void:
 	if limit <= 0: timer_l.text = "Sem pressa"; timer_l.add_theme_font_size_override("font_size", 52); return
-	var s := ceili(left); timer_l.text = "%d:%02d" % [s / 60, s % 60]; var hot := s <= 10
-	timer_l.add_theme_color_override("font_color", Color("2a8fd8") if frost > 0 else Pal.RED if hot else Pal.INK)
-	if hot and s != last_tick and s > 0:
-		Sfx.play("tick", 1.0 if s > 3 else 1.3); timer_l.pivot_offset = timer_l.size / 2; timer_l.scale = Vector2.ONE * 1.25; timer_l.create_tween().tween_property(timer_l, "scale", Vector2.ONE, .35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	last_tick = s
+	var s := floori(spent); timer_l.text = "%d:%02d" % [s / 60, s % 60]; timer_l.add_theme_color_override("font_color", Color("2a8fd8") if frost > 0 else Pal.INK)
+	var now := _stars()
+	while lit > now:   # passou do tempo desta estrela
+		lit -= 1; var im: TextureRect = stars_ui[lit]; im.pivot_offset = im.size / 2
+		var t := im.create_tween(); t.tween_property(im, "scale", Vector2.ONE * 1.4, .15); t.tween_property(im, "modulate", STAR_OFF, .25); t.parallel().tween_property(im, "scale", Vector2.ONE, .3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## O tempo só decide as estrelas: a fase nunca acaba por causa dele.
+func _stars() -> int: return 3 if limit <= 0 or spent < limit * STAR[0] else 2 if spent < limit * STAR[1] else 1
 
 func _screen(nm: String) -> Control:
 	if screen: screen.queue_free()
@@ -127,7 +144,7 @@ func _screen(nm: String) -> Control:
 ## Guarda a partida em andamento (posições, relógio e o que já saiu).
 func _keep() -> void:
 	if not board or not started or ended or board.lg.alive == 0: return
-	saved_at = 0; Save.keep_run(n, {"key": Logic.key(levels[n - 1]), "blocks": board.lg.snapshot(), "left": left, "frost": frost})
+	saved_at = 0; Save.keep_run(n, {"key": Logic.key(levels[n - 1]), "blocks": board.lg.snapshot(), "left": limit - spent, "frost": frost})
 
 ## A partida guardada da fase, se ainda servir ({} = nenhuma).
 func _run(level_n: int) -> Dictionary:
@@ -135,7 +152,7 @@ func _run(level_n: int) -> Dictionary:
 	return r if r and r.key == Logic.key(levels[level_n - 1]) else {}
 
 func _drop_board() -> void:
-	_keep()
+	_keep(); _unhelp(); plan = []; if solver: solver.stop = true; solver = null
 	running = false; mode = ""; frost = 0
 	if board: board.queue_free(); board = null
 	if toys: toys.queue_free(); toys = null
@@ -225,10 +242,13 @@ func game(level_n: int, fresh := false) -> void:
 	_drop_board(); if fresh: Save.drop_run(level_n)
 	n = level_n; var l: Dictionary = levels[n - 1]; var run := _run(n); _screen("Partida")
 	_scenery(n); Music.muffle(false); board = Board.new(); board.cam = cam; add_child(board); board.build(l, n, run.get("blocks", [])); _frame()
-	limit = float(l.time); left = run.get("left", limit); frost = run.get("frost", 0.0); saved_at = 0; started = false; ended = false; last_tick = 0; running = true
+	limit = float(l.time); spent = limit - run.get("left", limit); frost = run.get("frost", 0.0); saved_at = 0; started = false; ended = false; stuck = 0; help_at = HELP_AFTER; help_stage = 0; running = true
 	var tl := HBoxContainer.new(); tl.add_theme_constant_override("separation", 18); tl.add_child(UI.button("", Pal.PAPER, pause, "pause")); tl.add_child(UI.button("", Pal.PAPER, func(): game(n, true), "restart")); _put(tl, Control.PRESET_TOP_LEFT, Vector2(36, 40 + safe_top))
 	var hd := int(l.hard); var mid := VBoxContainer.new(); mid.add_theme_constant_override("separation", -6); mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mid.add_child(UI.label("Fase %d" % n, 46)); timer_l = UI.label("", 92); mid.add_child(timer_l)
+	mid.add_child(UI.label("Fase %d" % n, 46)); timer_l = UI.label("", 92); mid.add_child(timer_l); stars_ui = []; lit = _stars()
+	if limit > 0:
+		var sr := HBoxContainer.new(); sr.alignment = BoxContainer.ALIGNMENT_CENTER; sr.add_theme_constant_override("separation", 4); sr.mouse_filter = Control.MOUSE_FILTER_IGNORE; mid.add_child(sr)
+		for i in 3: var im := UI.image("star", 52); sr.add_child(im); stars_ui.append(im); if i >= lit: im.modulate = STAR_OFF
 	if hd: 
 		var tag := PanelContainer.new(); tag.add_theme_stylebox_override("panel", UI.box([Color.WHITE, Pal.BLOCK[1], Color("a03a8c")][hd], 22, 0, Vector2(22, 2))); tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; tag.add_child(UI.label(["", "Difícil", "Muito difícil"][hd], 34, Pal.INK if hd == 1 else Color.WHITE)); mid.add_child(tag)
 	mid.custom_minimum_size.x = 380; _put(mid, Control.PRESET_CENTER_TOP, Vector2(0, 30 + safe_top)); _clock()
@@ -243,10 +263,10 @@ func game(level_n: int, fresh := false) -> void:
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 34); boosters.clear()
 	for k in ["freeze", "hammer", "magnet"]: row.add_child(_booster(k))
 	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -52 - safe_bot)); UI.pop_in(row, .35); _put(UI.coins(), Control.PRESET_TOP_LEFT, Vector2(36, 184 + safe_top)).name = "Coins"
-	board.touched.connect(func(): started = true; if hand: hand.queue_free(); hand = null)
+	board.touched.connect(func(): started = true; _unhelp(); help_at = maxf(stuck + (8.0 if help_stage == 2 else HELP_MORE), HELP_AFTER))
 	board.bump.connect(func(a): shake = maxf(shake, a)); board.combo.connect(_combo)
-	board.scored.connect(func(p, c, cells): jar.send(cam.unproject_position(p), c, float(cells) / board.total))
-	board.cleared.connect(win); board.picked.connect(_use_on); board.changed.connect(_keep)
+	board.scored.connect(func(p, c, cells): _unstick(); jar.send(cam.unproject_position(p), c, float(cells) / board.total))
+	board.cleared.connect(win); board.picked.connect(_use_on); board.changed.connect(func(): _follow(); _keep())
 	var b := board; await b.intro()
 	if b != board: return
 	if run: _hint("Continuando de onde você parou", true)
@@ -267,9 +287,77 @@ func _hint(t: String, fade: bool) -> void:
 
 func _teach() -> void:
 	var s: Array = levels[0].sol[0]; var i := int(s[0]); var b: Dictionary = board.lg.blocks[i]; var d: Vector2i = Logic.D[board.lg.gates[int(s[3])].side] if int(s[3]) >= 0 else Vector2i.ZERO
-	var a := cam.unproject_position(board.to3(Vector2(b.x, b.y), i, .6)); var z := cam.unproject_position(board.to3(Vector2(int(s[1]), int(s[2])) + Vector2(d) * 1.3, i, .6))
-	hand = UI.image("hand.svg", 170); hand.size = Vector2(170, 170); screen.add_child(hand); var o := Vector2(-66, -18); hand.position = a + o; hand.pivot_offset = Vector2(66, 18)
-	var t := hand.create_tween().set_loops(); t.tween_property(hand, "modulate:a", 1.0, .2).from(0.0); t.tween_property(hand, "scale", Vector2.ONE * .85, .15); t.tween_property(hand, "position", z + o, .9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT); t.tween_property(hand, "scale", Vector2.ONE, .15); t.tween_property(hand, "modulate:a", 0.0, .25); t.tween_property(hand, "position", a + o, .01); t.tween_interval(.35)
+	_show_way(i, [Vector2(b.x, b.y), Vector2(int(s[1]), int(s[2])) + Vector2(d) * 1.3])
+
+## A mãozinha arrasta a peça i pelos pontos do caminho, em laço.
+func _show_way(i: int, way: Array) -> void:
+	if hand: hand.queue_free()
+	hand = UI.image("hand.svg", 170); hand.size = Vector2(170, 170); hand.z_index = 6; screen.add_child(hand); var o := Vector2(-66, -18); hand.pivot_offset = Vector2(66, 18)
+	var pts := way.map(func(p): return cam.unproject_position(board.to3(p, i, .6)) + o); var size := 0.0; hand.position = pts[0]
+	for k in range(1, way.size()): size += way[k - 1].distance_to(way[k])
+	var t := hand.create_tween().set_loops(); t.tween_property(hand, "modulate:a", 1.0, .2).from(0.0); t.tween_property(hand, "scale", Vector2.ONE * .85, .15)
+	for k in range(1, way.size()): t.tween_property(hand, "position", pts[k], clampf(size * .22, .9, 2.6) * way[k - 1].distance_to(way[k]) / maxf(size, .01)).set_trans(Tween.TRANS_CUBIC if way.size() == 2 else Tween.TRANS_LINEAR).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(hand, "scale", Vector2.ONE, .15); t.tween_property(hand, "modulate:a", 0.0, .25); t.tween_property(hand, "position", pts[0], .01); t.tween_interval(.35)
+
+# ---------------- dicas ----------------
+func _exit_tree() -> void:
+	if solver: solver.stop = true
+	for th in threads: th.wait_to_finish()
+
+## Procura a próxima saída fora da thread principal e mostra quando achar.
+func _help() -> void:
+	if plan: _show_help(); return
+	var s := Solver.new(levels[n - 1], board.lg.snapshot()); solver = s
+	var th := Thread.new(); threads.append(th); th.start(func(): var out := s.next_exit(); _helped.call_deferred(s, out, th))
+
+func _helped(s: Solver, out: Array, th: Thread) -> void:
+	th.wait_to_finish(); threads.erase(th)
+	if s != solver: return   # o tabuleiro mudou enquanto procurava
+	solver = null
+	if out.is_empty(): help_at = stuck + HELP_MORE; return
+	plan = out
+	if board and board.live and not pop and mode == "" and board.held < 0: _show_help()
+
+func _show_help() -> void:
+	_unhelp(); help_stage = mini(help_stage + 1, 2); var m: Array = plan[0]; var i := int(m[0]); var b: Dictionary = board.lg.blocks[i]; var v: Dictionary = board.views[i]
+	var t := create_tween().set_loops(); aid.append(t)
+	var pulse := func(g: float): v.mat.set_shader_parameter("glow", g); v.mat.set_shader_parameter("flash", g * .5)
+	for k in 2:
+		t.tween_method(pulse, 0.0, 1.0, .35).set_trans(Tween.TRANS_SINE); t.tween_method(pulse, 1.0, 0.0, .45).set_trans(Tween.TRANS_SINE)
+	if help_stage == 1: t.tween_callback(func(): board.wiggle(v.root))
+	aid.append(func(): pulse.call(0.0))
+	if help_stage == 1: board.wiggle(v.root); _hint("Dica: mexa nesta peça", true); help_at = stuck + HELP_MORE; return
+	var goal := Vector2i(int(m[1]), int(m[2])); var way := []
+	for c in board.lg.path(i, goal):
+		var p := Vector2(c)
+		if way.size() > 1 and (p - way[-1]).normalized().is_equal_approx((way[-1] - way[-2]).normalized()): way[-1] = p
+		else: way.append(p)
+	if int(m[3]) >= 0: way.append(Vector2(goal) + Vector2(Logic.D[board.lg.gates[int(m[3])].side]) * 1.3)
+	else:   # sombra da peça no lugar onde ela deve ficar
+		var g := StandardMaterial3D.new(); g.albedo_color = Color(Pal.BLOCK[b.c].lightened(.35), .5); g.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; g.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var ghost := board.inst(Board.block_mesh(b.s), g, board); ghost.position = board.to3(Vector2(goal), i, .02); ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; aid.append(ghost)
+	_show_way(i, way); _hint("Dica: esta peça já pode sair" if int(m[3]) >= 0 else "Dica: leve a peça até a sombra", true)
+
+## Tira a dica da tela (o plano continua valendo).
+func _unhelp() -> void:
+	if hand: hand.queue_free(); hand = null
+	for a in aid:
+		if a is Tween: a.kill()
+		elif a is Callable: a.call()
+		elif is_instance_valid(a): a.queue_free()
+	aid = []
+
+## Uma peça mudou de lugar: se foi o arraste da dica, segue o plano; senão, procura outro.
+func _follow() -> void:
+	if solver: solver.stop = true; solver = null
+	if plan.is_empty(): return
+	var m: Array = plan[0]; var b: Dictionary = board.lg.blocks[int(m[0])]
+	if int(m[3]) < 0 and b.alive and b.x == int(m[1]) and b.y == int(m[2]): plan.pop_front(); help_at = stuck + 2.0
+	else: plan = []
+
+## Saiu alguma coisa: não está mais preso.
+func _unstick() -> void:
+	_unhelp(); plan = []; stuck = 0; help_at = HELP_AFTER; help_stage = 0
 
 func _booster(k: String) -> Button:
 	var b := UI.button("", Pal.PAPER, func(): _boost(k), "", 40, Vector2(196, 196), 48); var im := UI.image(k, 138); _put(im, Control.PRESET_CENTER, Vector2(0, -14), b)
@@ -288,8 +376,10 @@ func _coins(d: int) -> void:
 
 func _boost(k: String) -> void:
 	if not board or not board.live or ended: return
+	_unhelp(); help_at = maxf(help_at, stuck + 8.0)
 	if mode != "": var same := mode == k; _mode(""); if same: return
 	if k == "freeze" and limit <= 0: _hint("Esta fase não tem relógio", true); return
+	if k == "freeze" and _stars() == 1: _hint("O tempo já não muda as estrelas", true); return
 	if Save.boosters[k] == 0 and Save.coins < PRICE[k]: Sfx.play("locked"); _hint("Faltam %d moedas" % (PRICE[k] - Save.coins), true); return
 	if k == "freeze": _pay(k); frost += 10; started = true; Sfx.play("freeze"); _clock(); return
 	_mode(k)
@@ -338,8 +428,7 @@ func pause() -> void:
 
 func win() -> void:
 	if ended: return
-	ended = true; running = false; Save.drop_run(n); var st := 3
-	if limit > 0: st = 3 if left > limit * .4 else 2 if left > limit * .15 else 1
+	ended = true; running = false; Save.drop_run(n); _unhelp(); var st := _stars()
 	var gain := 20 + 10 * st + int(levels[n - 1].hard) * 30; Save.level = maxi(Save.level, mini(n + 1, levels.size())); Save.stars[n] = maxi(st, Save.stars.get(n, 0)); Save.store()
 	board.outro(); Sfx.play("win"); Save.buzz(60)
 	for i in 5: board.crumbs.burst(Vector3(randf_range(-2.5, 2.5), .5, randf_range(-3, 3)), Vector3.ZERO, Pal.BLOCK[i], 34, 1.5, 1.4)
@@ -350,21 +439,9 @@ func win() -> void:
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 12); v.add_child(h)
 	for i in 3:
 		var s := UI.image("star", 150 if i != 1 else 180); h.add_child(s); s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if i >= st: s.modulate = Color(.35, .6, .6, .28)
+		if i >= st: s.modulate = STAR_OFF
 		else: UI.pop_in(s, .75 + i * .22); get_tree().create_timer(.8 + i * .22).timeout.connect(func(): Sfx.play("star", 1.0 + i * .12))
 	var g := HBoxContainer.new(); g.alignment = BoxContainer.ALIGNMENT_CENTER; g.add_child(UI.image("coin", 72)); g.add_child(UI.label("+%d" % gain, 64)); v.add_child(g); UI.pop_in(g, 1.4)
 	get_tree().create_timer(1.45).timeout.connect(func(): Sfx.play("coin"))
 	Save.coins += gain; Save.store()
 	v.add_child(UI.button("Ver fases" if last else "Próxima fase", Pal.RED, (select if last else func(): game(n + 1)), "grid" if last else "play", 62, Vector2(0, 160)))
-
-func lose() -> void:
-	board.release(); ended = true; Save.drop_run(n); board.live = false; if mode != "": _mode("")
-	Sfx.play("lose"); Save.buzz(120); shake = .5
-	await get_tree().create_timer(.5).timeout
-	if not board: return
-	var v := _popup(); v.add_child(UI.label("O tempo acabou", 88)); var k := board.lg.alive; v.add_child(UI.label("Faltou só 1 peça." if k == 1 else "Faltaram %d peças." % k, 46, Color("3d6f78"), UI.body))
-	var more := UI.button("Mais 20 segundos", Pal.SUN, func(): 
-		if Save.coins < 100: Sfx.play("locked"); return
-		_coins(-100); left = 20; ended = false; board.live = true; _close(); _clock(); _keep(), "", 52, Vector2(0, 150)); more.disabled = Save.coins < 100; more.add_theme_stylebox_override("disabled", UI.box(Color("d5e6e4"), 38, 13)); more.add_theme_color_override("font_disabled_color", Color("7f9fa0")); v.add_child(more)
-	var c := HBoxContainer.new(); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.add_child(UI.image("coin", 48)); c.add_child(UI.label("custa 100, você tem %d" % Save.coins, 38, Color("3d6f78"), UI.body)); v.add_child(c)
-	v.add_child(UI.button("Tentar de novo", Pal.RED, func(): game(n, true), "restart", 54, Vector2(0, 150))); v.add_child(UI.button("Início", Pal.AQUA, home, "home", 48, Vector2(0, 130)))

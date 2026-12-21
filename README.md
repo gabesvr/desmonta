@@ -24,7 +24,9 @@ O jogo não está na Play Store: no Android, abra o APK e permita a instalação
 
 ## O jogo
 
-- **80 fases**, com dificuldade crescente e fases xadrez no caminho; as últimas passam de 7 minutos no relógio
+- **80 fases**, com dificuldade crescente e fases xadrez no caminho
+- **Sem derrota por tempo**: o relógio só decide quantas estrelas você ganha
+- **Dicas para quem travar**: se nenhuma peça sai há um tempo, o jogo mostra qual mexer e depois para onde levar
 - **Salva sozinho**: dá para sair no meio de uma fase e continuar de onde parou
 - **Gelo**, que só quebra quando outras peças saem
 - **Peças de duas camadas**, **portas trancadas** e peças que só andam em uma direção
@@ -44,6 +46,7 @@ git clone https://github.com/gabesvr/desmonta.git && cd desmonta
 godot --headless --import                 # primeira vez
 godot --path .                            # jogar
 godot --headless -s tests/run.gd          # testes
+godot --headless -s tests/hints.gd        # bagunça cada fase e sai dela só com as dicas
 tools/save_test.sh 28                     # mata o jogo no meio da fase e confere o save
 mkdir -p build
 godot --headless --export-debug Android build/desmonta.apk
@@ -64,6 +67,7 @@ tools/assets.sh --sem-icones && godot --headless --import
 | Arquivo | O que faz |
 |---|---|
 | `scripts/logic.gd` | regras do tabuleiro |
+| `scripts/solver.gd` | acha a próxima saída para as dicas |
 | `scripts/board.gd` | tabuleiro 3D e animações |
 | `scripts/main.gd` | telas e fluxo do jogo |
 | `scripts/jar.gd` | pote |

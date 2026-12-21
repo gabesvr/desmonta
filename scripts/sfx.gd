@@ -6,7 +6,7 @@ var next := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for n in ["pick", "drop", "shred1", "shred2", "shred3", "crumb1", "crumb2", "crumb3", "crumb4", "crumb5", "pop", "ice", "locked", "win", "lose", "coin", "button", "tick", "hit", "freeze", "star", "open"]:
+	for n in ["pick", "drop", "shred1", "shred2", "shred3", "crumb1", "crumb2", "crumb3", "crumb4", "crumb5", "pop", "ice", "locked", "win", "coin", "button", "tick", "hit", "freeze", "star", "open"]:
 		bank[n] = load("res://assets/sfx/%s.wav" % n)
 	for i in 10:
 		var p := AudioStreamPlayer.new(); add_child(p); voices.append(p)

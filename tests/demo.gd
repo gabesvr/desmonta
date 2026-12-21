@@ -22,13 +22,18 @@ func run(w: String) -> void:
 			print("AUDIO faixa=%s tocando=%s pico musica=%.1f dB geral=%.1f dB" % [Music.title, Music.p.playing, mu, pk])
 		"cont":   # abre depois de um "half" que foi morto no meio; ver tools/save_test.sh
 			m.home(); await wait(1.2); await shot("cont_home"); var q: int = Save.last; print("LAST %d" % q); m.game(q); await wait(3.2); await shot("cont_a")
-			print("VOLTOU %s relogio=%d/%d" % [JSON.stringify(m.board.lg.snapshot()).md5_text(), m.left, m.limit]); await play(q, m.levels[q - 1].sol.size() / 2)
+			print("VOLTOU %s relogio=%d/%d" % [JSON.stringify(m.board.lg.snapshot()).md5_text(), m.limit - m.spent, m.limit]); await play(q, m.levels[q - 1].sol.size() / 2)
 			print("DEPOIS fase=%d guardadas=%d" % [Save.level, Save.runs.size()])
 		"credits": m.home(); await wait(.8); m.credits(); await wait(.7); await shot("credits")
 		"home": m.home(); await wait(1.2); await shot("home")
 		"select": Save.level = 63; Save.stars = {1: 3, 2: 2, 3: 3, 13: 3, 14: 1, 50: 3, 60: 1, 62: 2}; m.select(); await wait(1.2); await shot("select")
 		"pause": m.game(12); await wait(2.2); m.pause(); await wait(.7); await shot("pause")
-		"lose": m.game(12); await wait(2.2); m.started = true; m.left = .1; await wait(1.6); await shot("lose")
+		"over": m.game(12); await wait(2.2); m.started = true; m.spent = m.limit * .6 - .5; await wait(2); await shot("over2"); m.spent = m.limit * 3; await wait(1); await shot("over1"); print("OVER acabou=%s estrelas=%d" % [m.ended, m._stars()]); await play(12)
+		"hint":
+			m.game(45); await wait(3); m.stuck = 44.8; await wait(1.0); await shot("hint1"); m.stuck = 60; await wait(1.6); await shot("hint2"); await wait(.8); await shot("hint3")
+			var steps := 0
+			while m.plan and steps < 9 and m.help_stage > 0:
+				steps += 1; var mv: Array = m.plan[0]; var full: Array = m.levels[44].sol; m.levels[44].sol = [mv, mv]; await play(45, 0, 1); m.levels[44].sol = full; print("DICA passo %d %s etapa=%d plano=%d mao=%s" % [steps, mv, m.help_stage, m.plan.size(), m.hand != null]); await wait(3.2); await shot("hint_s%d" % steps)
 		"tools":
 			m.game(15); await wait(2.3); m._boost("freeze"); await wait(.6); await shot("freeze"); m._boost("hammer"); await wait(.5); await shot("hammer0"); m.board.press(Vector2(m.board.lg.blocks[0].x, m.board.lg.blocks[0].y) + Vector2(m.board.lg.blocks[0].s[0]) + Vector2(.5, .5)); await wait(.47); await shot("hammer1"); await wait(1)
 			for i in m.board.lg.blocks.size():
@@ -37,7 +42,7 @@ func run(w: String) -> void:
 		_:
 			if w.begins_with("half"):
 				var q := int(w.trim_prefix("half")); Save.level = q; m.game(q); await wait(3.0); await play(q, 0, m.levels[q - 1].sol.size() / 2); await shot("half")
-				print("PAROU %s relogio=%d" % [JSON.stringify(m.board.lg.snapshot()).md5_text(), m.left]); await wait(60); return
+				print("PAROU %s relogio=%d" % [JSON.stringify(m.board.lg.snapshot()).md5_text(), m.limit - m.spent]); await wait(60); return
 			var still := w.begins_with("i"); var n := int(w.trim_prefix("i")); m.game(n); await wait(.75)
 			if not still: await shot("%d_intro" % n)
 			await wait(2.0); await shot("%d_a" % n)
