@@ -1,11 +1,70 @@
-# Desmonta!
-Puzzle de peças para celular (Godot 4.7, modelos no Blender).
+<div align="center">
 
-- Jogar no PC: `godot --path ~/desmonta`
-- Gerar APK: `godot --headless --export-debug Android build/desmonta.apk`
-- Instalar no celular (USB): `adb install -r build/desmonta.apk`
-- Criar fases: editar a tabela `sp` em `tools/gen.cpp`, depois
-  `g++ -O2 -std=c++20 -pthread tools/gen.cpp -o build/gen && ./build/gen 5 > levels/levels.json && tools/assets.sh --sem-icones && godot --headless --import`
-- Testes: `godot --headless -s tests/run.gd` (regras) e `tools/shots.sh 1,2,3 home` (joga sozinho e salva capturas em `build/shots`)
+<img src="docs/logo.png" width="420" alt="Desmonta!">
 
-`scripts/logic.gd` regras · `board.gd` tabuleiro 3D e animações · `main.gd` telas e fluxo · `jar.gd` pote · `crumbs.gd` caquinhos
+**Puzzle de peças para celular: leve cada peça até a porta da mesma cor e veja tudo virar caquinho.**
+
+[![Baixar](https://img.shields.io/github/v/release/gabesvr/desmonta?label=baixar&color=f0443c)](https://github.com/gabesvr/desmonta/releases/latest)
+![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf)
+![40 fases](https://img.shields.io/badge/fases-40-8fd9cc)
+
+<img src="docs/jogo.gif" width="300" alt="Fase 9 sendo resolvida">
+
+</div>
+
+## Baixar
+
+| Sistema | Arquivo |
+|---|---|
+| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.2.0.apk](https://github.com/gabesvr/desmonta/releases/download/v0.2.0/Desmonta-0.2.0.apk) |
+| **Windows** 64 bits | [Desmonta-0.2.0-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.2.0/Desmonta-0.2.0-windows.zip) |
+| **Linux** 64 bits | [Desmonta-0.2.0-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.2.0/Desmonta-0.2.0-linux.tar.gz) |
+
+O jogo não está na Play Store: no Android, abra o APK e permita a instalação de fontes desconhecidas quando o celular pedir. No Windows, pode aparecer o aviso do SmartScreen, porque o programa não tem assinatura digital.
+
+## O jogo
+
+- **40 fases**, com dificuldade crescente e fases xadrez no caminho
+- **Gelo**, que só quebra quando outras peças saem
+- **Peças de duas camadas**, **portas trancadas** e peças que só andam em uma direção
+- **Congelar, Martelo e Ímã** para quando apertar
+- Combos, moedas, estrelas e um pote que enche com os caquinhos
+- Trilha **lofi**
+- Sem anúncios e sem compras
+
+<img src="docs/capturas.webp" alt="Tela inicial e fases 9, 18, 28 e 40">
+
+## Para desenvolver
+
+Feito em **Godot 4.7**, com modelos do **Blender**. As fases saem de um gerador em C++ (`tools/gen.cpp`) e cada uma vem com uma solução, que os testes conferem.
+
+```sh
+git clone https://github.com/gabesvr/desmonta.git && cd desmonta
+godot --headless --import                 # primeira vez
+godot --path .                            # jogar
+godot --headless -s tests/run.gd          # testes
+mkdir -p build
+godot --headless --export-debug Android build/desmonta.apk
+godot --headless --export-release Windows build/Desmonta-windows.exe
+godot --headless --export-release Linux build/Desmonta-linux.x86_64
+```
+
+Para criar fases, edite a tabela `sp` em `tools/gen.cpp` e rode:
+
+```sh
+g++ -O2 -std=c++20 -pthread tools/gen.cpp -o build/gen
+./build/gen 5 > levels/levels.json
+tools/assets.sh --sem-icones && godot --headless --import
+```
+
+| Arquivo | O que faz |
+|---|---|
+| `scripts/logic.gd` | regras do tabuleiro |
+| `scripts/board.gd` | tabuleiro 3D e animações |
+| `scripts/main.gd` | telas e fluxo do jogo |
+| `scripts/jar.gd` | pote |
+| `scripts/crumbs.gd` | caquinhos |
+
+## Créditos
+
+Desenvolvido por **Gabriel Vieira**. Música, sons e fontes de terceiros estão em [CREDITOS.md](CREDITOS.md).
