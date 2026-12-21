@@ -1,0 +1,30 @@
+extends SceneTree
+## godot --headless -s tests/run.gd — joga a solução de todas as fases pelas regras reais,
+## arrastando de forma contínua como um dedo.
+func _init() -> void:
+	var ls: Array = JSON.parse_string(FileAccess.get_file_as_string("res://levels/levels.json")); var bad := 0
+	for n in ls.size():
+		var g := Logic.new(ls[n]); var err := ""
+		for m in ls[n].sol:
+			var i := int(m[0]); var goal := Vector2i(int(m[1]), int(m[2]))
+			if g.frozen(i): err = "peça %d congelada" % i; break
+			var p := Vector2(g.blocks[i].x, g.blocks[i].y); var way := g.path(i, goal)
+			if way.is_empty(): err = "sem caminho peça %d" % i; break
+			for c in way: p = g.slide(i, p, Vector2(c))
+			if p.distance_to(Vector2(goal)) > 0.01: err = "arraste parou em %s, meta %s" % [p, goal]; break
+			g.place(i, goal)
+			if int(m[3]) >= 0:
+				if g.exit_gate(i, goal) < 0: err = "porta não abriu p/ peça %d" % i; break
+				g.shred(i)
+		if err == "" and g.alive != 0: err = "sobraram %d peças" % g.alive
+		if err != "": bad += 1; print("FASE %d: %s" % [n + 1, err])
+	# arrastar às cegas nunca pode sobrepor peças nem sair do tabuleiro
+	var r := RandomNumberGenerator.new(); r.seed = 7
+	for n in ls.size():
+		var g := Logic.new(ls[n])
+		for t in 150:
+			var i := r.randi() % g.blocks.size(); var p := Vector2(g.blocks[i].x, g.blocks[i].y)
+			for k in 3: p = g.slide(i, p, p + Vector2(r.randf_range(-4, 4), r.randf_range(-4, 4)))
+			if not g.fits(i, p) or not g.fits(i, p.round()): bad += 1; print("FASE %d: posição inválida %s" % [n + 1, p]); break
+			g.place(i, Vector2i(p.round()))
+	print("%d fases, %d falhas" % [ls.size(), bad]); quit(1 if bad else 0)

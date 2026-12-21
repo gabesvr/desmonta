@@ -1,0 +1,56 @@
+extends Node
+## godot -- --demo=5,home  : joga sozinho a fase e salva imagens em build/shots
+var m
+var k := 0
+func shot(t: String) -> void:
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute("res://build/shots"); get_viewport().get_texture().get_image().save_png("res://build/shots/%s.png" % t)
+func wait(s: float) -> void: await get_tree().create_timer(s).timeout
+func _ready() -> void:
+	m = get_parent(); await get_tree().process_frame
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--demo="):
+			for w in a.trim_prefix("--demo=").split(","): await run(w)
+	get_tree().quit()
+func run(w: String) -> void:
+	match w:
+		"teach": m.game(1); await wait(3.6); await shot("teach"); await wait(.5); await shot("teach2")
+		"audio":
+			m.home(); var pk := -99.0; var mu := -99.0
+			for q in 200:
+				await get_tree().process_frame; mu = maxf(mu, AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("Music"), 0)); pk = maxf(pk, AudioServer.get_bus_peak_volume_left_db(0, 0))
+			print("AUDIO faixa=%s tocando=%s pico musica=%.1f dB geral=%.1f dB" % [Music.title, Music.p.playing, mu, pk])
+		"credits": m.home(); await wait(.8); m.credits(); await wait(.7); await shot("credits")
+		"home": m.home(); await wait(1.2); await shot("home")
+		"select": Save.level = 23; Save.stars = {1: 3, 2: 2, 3: 3, 13: 3, 14: 1, 22: 2}; m.select(); await wait(1.2); await shot("select")
+		"pause": m.game(12); await wait(2.2); m.pause(); await wait(.7); await shot("pause")
+		"lose": m.game(12); await wait(2.2); m.started = true; m.left = .1; await wait(1.6); await shot("lose")
+		"tools":
+			m.game(15); await wait(2.3); m._boost("freeze"); await wait(.6); await shot("freeze"); m._boost("hammer"); await wait(.5); await shot("hammer0"); m.board.press(Vector2(m.board.lg.blocks[0].x, m.board.lg.blocks[0].y) + Vector2(m.board.lg.blocks[0].s[0]) + Vector2(.5, .5)); await wait(.47); await shot("hammer1"); await wait(1)
+			for i in m.board.lg.blocks.size():
+				if m.board.lg.blocks[i].alive: m._boost("magnet"); var b: Dictionary = m.board.lg.blocks[i]; m.board.press(Vector2(b.x, b.y) + Vector2(b.s[0]) + Vector2(.5, .5)); break
+			await wait(.75); await shot("magnet"); await wait(1)
+		_:
+			var still := w.begins_with("i"); var n := int(w.trim_prefix("i")); m.game(n); await wait(.75)
+			if not still: await shot("%d_intro" % n)
+			await wait(2.0); await shot("%d_a" % n)
+			if not still: await play(n)
+func play(n: int) -> void:
+	var b: Board = m.board; var c := 0; var sol: Array = m.levels[n - 1].sol
+	for s in sol:
+		var i := int(s[0]); var goal := Vector2i(int(s[1]), int(s[2])); var way := b.lg.path(i, goal)
+		if way.is_empty(): print("FASE %d ERRO caminho" % n); return
+		b.press(Vector2(b.lg.blocks[i].x, b.lg.blocks[i].y) + Vector2(b.lg.blocks[i].s[0]) + Vector2(.5, .5))
+		if b.held != i: print("FASE %d ERRO não pegou a peça %d" % [n, i]); return
+		for q in way:
+			b.auto_target = Vector2(q); var g := 0
+			while b.held == i and b.pos.distance_to(Vector2(q)) > .06  and g < 90: g += 1; await get_tree().process_frame
+		if int(s[3]) >= 0:
+			b.auto_target = Vector2(goal) + Vector2(Logic.D[b.lg.gates[int(s[3])].side]) * 1.0; var g := 0
+			while b.held == i  and g < 90: g += 1; await get_tree().process_frame
+			if b.held == i: print("FASE %d ERRO não saiu peça %d" % [n, i]); return
+			c += 1
+			if c == 2 or c == sol.size() / 3: await wait(.13); await shot("%d_s%d" % [n, c])
+		else: b.release()
+		b.auto_target = null; await wait(.05)
+	await wait(3.6); await shot("%d_win" % n); print("FASE %d ok, sobraram %d, venceu=%s" % [n, b.lg.alive, m.ended])

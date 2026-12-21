@@ -1,0 +1,343 @@
+extends Node3D
+## Fluxo do jogo: início, fases, partida, vitória e derrota.
+const PRICE := {"freeze": 100, "hammer": 150, "magnet": 250}
+const NAMES := {"freeze": "Congelar", "hammer": "Martelo", "magnet": "Ímã"}
+const TIPS := {1: "Arraste a peça até a porta da mesma cor", 6: "A seta mostra para onde a peça desliza", 8: "Peças só saem se couberem na porta", 10: "Fase xadrez: comece perto das portas",
+	11: "O gelo quebra quando outras peças saem", 16: "Pinos de outra cor: a peça tem duas camadas", 21: "Porta trancada: tire outras peças para abrir"}
+var levels: Array
+var cam: Camera3D
+var ui: Control
+var screen: Control            # tela atual
+var pop: Control               # janela por cima
+var board: Board
+var table: MeshInstance3D
+var sky_mat: ShaderMaterial
+var petals: Petals
+var mascot: TextureRect
+var toys: Node3D               # peças caindo no fundo da tela inicial
+var n := 1
+var left := 0.0
+var limit := 0.0
+var running := false
+var started := false
+var paused := false
+var ended := false
+var frost := 0.0
+var shake := 0.0
+var cam_base := Vector3.ZERO
+var timer_l: Label
+var jar: Jar
+var hint: PanelContainer
+var hint_l: Label
+var boosters := {}
+var mode := ""
+var frost_r: ColorRect
+var hand: TextureRect
+var last_tick := 0
+var safe_top := 0.0
+var safe_bot := 0.0
+
+func _ready() -> void:
+	randomize(); UI.init()
+	levels = JSON.parse_string(FileAccess.get_file_as_string("res://levels/levels.json"))
+	_world()
+	var cl := CanvasLayer.new(); add_child(cl)
+	ui = Control.new(); ui.set_anchors_preset(Control.PRESET_FULL_RECT); ui.mouse_filter = Control.MOUSE_FILTER_IGNORE; cl.add_child(ui)
+	petals = Petals.new(); ui.add_child(petals); frost_r = ColorRect.new(); frost_r.set_anchors_preset(Control.PRESET_FULL_RECT); frost_r.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(frost_r)
+	var sh := Shader.new(); sh.code = "shader_type canvas_item; uniform float k=0.0; void fragment(){ vec2 d=abs(UV-.5)*2.; float n=.5+.25*sin(UV.x*38.+sin(UV.y*21.)*2.)+.25*sin(UV.y*61.+sin(UV.x*17.)*3.); float e=max(pow(d.x,6.),pow(d.y,9.)); COLOR=vec4(.88,.97,1.,clamp(e*(.75+n*.35),0.,.9)*k);} "
+	var sm := ShaderMaterial.new(); sm.shader = sh; frost_r.material = sm
+	if OS.has_feature("mobile"):
+		var sa := DisplayServer.get_display_safe_area(); var ws := DisplayServer.window_get_size(); var k := get_viewport().get_visible_rect().size.y / ws.y
+		safe_top = sa.position.y * k; safe_bot = maxf(0, ws.y - sa.end.y) * k
+	get_tree().quit_on_go_back = false
+	get_viewport().size_changed.connect(func(): if board: _frame())
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--demo"): add_child(load("res://tests/demo.gd").new()); return
+	home()
+
+## Cenário: o céu nas telas de menu e um tema de mesa a cada dez fases.
+const THEMES := [["8cd9c9", "66bfb5"], ["ffc6d6", "f59dba"], ["cbbcf7", "a791e6"], ["97a4ee", "6f7bd4"]]
+func _scenery(level_n: int) -> void:
+	if level_n == 0: table.material_override = sky_mat; table.position.y = -9
+	else:
+		var m: ShaderMaterial = table.get_meta("mat"); var c: Array = THEMES[((level_n - 1) / 10) % THEMES.size()]
+		m.set_shader_parameter("a", Color(c[0])); m.set_shader_parameter("b", Color(c[1])); table.material_override = m; table.position.y = -.36
+	petals.visible = level_n <= 0 or (level_n - 1) / 10 % 4 == 1; Music.rainy(level_n > 0 and (level_n - 1) / 10 % 4 == 3)
+
+func _notification(w: int) -> void:
+	if w == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if running and not pop: pause()
+		elif pop and not running and not board: _close()
+		elif screen and screen.name == "Home": get_tree().quit()
+		else: home()
+	elif w == NOTIFICATION_APPLICATION_PAUSED and running and not pop: pause()
+
+func _world() -> void:
+	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Pal.AQUA
+	var sky := Sky.new(); var pm := ProceduralSkyMaterial.new(); pm.sky_top_color = Color("ffffff"); pm.sky_horizon_color = Color("bfe9e6"); pm.ground_bottom_color = Color("5aa7a0"); pm.ground_horizon_color = Color("bfe9e6"); pm.sun_angle_max = 25; sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128
+	e.sky = sky; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("e4f4ff"); e.ambient_light_energy = .42; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; we.environment = e; add_child(we)
+	var s := DirectionalLight3D.new(); s.rotation_degrees = Vector3(-58, -38, 0); s.light_energy = .92; s.light_color = Color("fff6e6"); s.shadow_enabled = true; s.shadow_blur = 1.6; s.shadow_opacity = .62; s.directional_shadow_max_distance = 70; s.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; add_child(s)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility": s.light_energy = .60; e.ambient_light_energy = .30   # sem Vulkan a luz soma em sRGB e estoura
+	cam = Camera3D.new(); cam.fov = 26; cam.rotation_degrees.x = -68; add_child(cam)
+	var t := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(80, 80); t.mesh = pl; t.position.y = -.36; var tm := ShaderMaterial.new(); tm.shader = load("res://shaders/table.gdshader"); t.material_override = tm; add_child(t); table = t; t.set_meta("mat", tm); sky_mat = ShaderMaterial.new(); sky_mat.shader = load("res://shaders/sky.gdshader")
+
+## Aproxima a câmera até o tabuleiro caber entre o topo e as ajudas.
+func _frame() -> void:
+	var vs := get_viewport().get_visible_rect().size; var area := Rect2(26, 330 + safe_top, vs.x - 52, vs.y - 330 - 290 - safe_top - safe_bot)
+	var hw := board.lg.w * .5 + 1.08; var hh := board.lg.h * .5 + 1.08; var back := cam.basis.z; var off := Vector3.ZERO; var dist := 40.0
+	for it in 24:
+		cam.position = back * dist + off
+		var r := Rect2(cam.unproject_position(Vector3(-hw, .4, -hh)), Vector2.ZERO)
+		for c in [Vector3(hw, .4, -hh), Vector3(-hw, .4, hh), Vector3(hw, .4, hh)]: r = r.expand(cam.unproject_position(c))
+		var k := maxf(r.size.x / area.size.x, r.size.y / area.size.y); dist = clampf(dist * k, 17, 70)
+		var a := cam.unproject_position(Vector3.ZERO); var b := cam.unproject_position(Vector3(0, 0, 1)); off.z += (r.get_center().y - area.get_center().y) / (b.y - a.y)
+	cam_base = back * dist + off; cam.position = cam_base
+
+func _process(dt: float) -> void:
+	if shake > 0: shake = maxf(0, shake - dt * 1.1); cam.position = cam_base + cam.basis * Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * .35
+	if toys:
+		for t in toys.get_children():
+			t.position.z += t.get_meta("v") * dt; t.rotation += t.get_meta("w") * dt
+			if t.position.z > 9.5: t.position.z = -9.5
+	frost = maxf(0, frost - (dt if running and not pop else 0.0)); var k: float = frost_r.material.get_shader_parameter("k") if frost_r.material.get_shader_parameter("k") != null else 0.0
+	frost_r.material.set_shader_parameter("k", move_toward(k, 1.0 if frost > 0 else 0.0, dt * 3))
+	if running and started and not pop and limit > 0 and frost <= 0 and not ended:
+		left = maxf(0, left - dt); _clock()
+		if left <= 0: lose()
+
+func _clock() -> void:
+	if limit <= 0: timer_l.text = "Sem pressa"; timer_l.add_theme_font_size_override("font_size", 52); return
+	var s := ceili(left); timer_l.text = "%d:%02d" % [s / 60, s % 60]; var hot := s <= 10
+	timer_l.add_theme_color_override("font_color", Color("2a8fd8") if frost > 0 else Pal.RED if hot else Pal.INK)
+	if hot and s != last_tick and s > 0:
+		Sfx.play("tick", 1.0 if s > 3 else 1.3); timer_l.pivot_offset = timer_l.size / 2; timer_l.scale = Vector2.ONE * 1.25; timer_l.create_tween().tween_property(timer_l, "scale", Vector2.ONE, .35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	last_tick = s
+
+func _screen(nm: String) -> Control:
+	if screen: screen.queue_free()
+	if pop: pop.queue_free(); pop = null
+	screen = Control.new(); screen.name = nm; screen.set_anchors_preset(Control.PRESET_FULL_RECT); screen.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(screen); return screen
+
+func _drop_board() -> void:
+	running = false; mode = ""; frost = 0
+	if board: board.queue_free(); board = null
+	if toys: toys.queue_free(); toys = null
+
+func _put(c: Control, preset: int, pos: Vector2, parent: Control = null) -> Control:
+	(parent if parent else screen).add_child(c); c.set_anchors_preset(preset); var m := c.get_combined_minimum_size().max(c.custom_minimum_size)
+	var ax := c.anchor_left; var ay := c.anchor_top   # 0, .5 ou 1: cresce para longe da borda
+	c.grow_horizontal = [Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN][int(ax * 2)]; c.grow_vertical = [Control.GROW_DIRECTION_END, Control.GROW_DIRECTION_BOTH, Control.GROW_DIRECTION_BEGIN][int(ay * 2)]
+	c.offset_left = pos.x - m.x * ax; c.offset_right = pos.x + m.x * (1 - ax); c.offset_top = pos.y - m.y * ay; c.offset_bottom = pos.y + m.y * (1 - ay); return c
+
+# ---------------- início ----------------
+func home() -> void:
+	_drop_board(); _screen("Home"); _toys(); _scenery(0); Music.muffle(false)
+	_put(UI.coins(), Control.PRESET_TOP_RIGHT, Vector2(-36, 44 + safe_top))
+	var logo := UI.image("logo", 0); logo.custom_minimum_size = Vector2(1000, 330); _put(logo, Control.PRESET_CENTER_TOP, Vector2(0, 190 + safe_top)); UI.pop_in(logo, .05); _mascot(); _radio()
+	var lvl := mini(Save.level, levels.size())
+	var play := UI.button("Jogar fase %d" % lvl, Pal.RED, func(): game(lvl), "play", 68, Vector2(640, 176), 54); _put(play, Control.PRESET_CENTER_BOTTOM, Vector2(0, -400 - safe_bot)); UI.pop_in(play, .2)
+	play.resized.connect(func(): play.pivot_offset = play.size / 2)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24)
+	row.add_child(UI.button("Fases", Pal.PAPER, select, "grid", 46, Vector2(280, 124)))
+	row.add_child(_toggle("music", "music", "nomusic")); row.add_child(_toggle("sound", "sound", "mute")); row.add_child(_toggle("haptics", "buzz", "nobuzz"))
+	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -225 - safe_bot)); UI.pop_in(row, .3)
+	var by := Button.new(); by.flat = true; by.focus_mode = Control.FOCUS_NONE; by.text = "Desenvolvido por Gabriel Vieira"; by.add_theme_font_override("font", UI.body); by.add_theme_font_size_override("font_size", 38)
+	for k in ["font_color", "font_hover_color", "font_pressed_color"]: by.add_theme_color_override(k, Color("5a3a78"))
+	by.custom_minimum_size = Vector2(700, 100); by.pressed.connect(credits); _put(by, Control.PRESET_CENTER_BOTTOM, Vector2(0, -80 - safe_bot))
+
+func _mascot() -> void:
+	mascot = UI.image("mascot", 0); mascot.custom_minimum_size = Vector2(640, 560); mascot.mouse_filter = Control.MOUSE_FILTER_STOP; _put(mascot, Control.PRESET_CENTER, Vector2(0, -10)); UI.pop_in(mascot, .12); var m := mascot
+	await get_tree().create_timer(.65).timeout
+	if not is_instance_valid(m): return
+	m.pivot_offset = Vector2(320, 500); var y := m.position.y; var t := m.create_tween().set_loops()
+	t.tween_property(m, "position:y", y - 26, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT); t.parallel().tween_property(m, "rotation", .035, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(m, "position:y", y, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT); t.parallel().tween_property(m, "rotation", -.035, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	m.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			Sfx.note(); Sfx.play("crumb%d" % randi_range(1, 5)); Save.buzz(12); m.scale = Vector2(1.12, .84); m.create_tween().tween_property(m, "scale", Vector2.ONE, .7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT))
+
+## Faixa que está tocando; tocar nela pula para a próxima.
+func _radio() -> void:
+	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.icon = load("res://assets/icons/music.svg"); b.add_theme_constant_override("icon_max_width", 40); b.add_theme_font_override("font", UI.body); b.add_theme_font_size_override("font_size", 34)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]: b.add_theme_color_override(k, Color("4b3570"))
+	for k in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(k, UI.box(Color(1, 1, 1, .72), 34, 0, Vector2(22, 9)))
+	b.text = Music.title; b.pressed.connect(func(): Sfx.play("button"); Music.skip()); _put(b, Control.PRESET_TOP_LEFT, Vector2(36, 44 + safe_top)); b.visible = Save.music
+	var f := func(t: String): if is_instance_valid(b): b.text = t; b.reset_size()
+	Music.changed.connect(f); b.tree_exiting.connect(func(): Music.changed.disconnect(f)); b.set_meta("radio", true); b.name = "Radio"
+
+func credits() -> void:
+	Sfx.play("button"); var v := _popup(); v.add_theme_constant_override("separation", 14); v.add_child(UI.label("Créditos", 88))
+	for c in [["Desenvolvido por", "Gabriel Vieira"], ["Música lofi", "HoliznaCC0"], ["Sons", "zq, Kenney e OpenGameArt"], ["Feito com", "Godot e Blender"]]:
+		var g := Control.new(); g.custom_minimum_size.y = 8; v.add_child(g); v.add_child(UI.label(c[0], 34, Color("6b8f96"), UI.body)); v.add_child(UI.label(c[1], 64 if c[1] == "Gabriel Vieira" else 46, Pal.RED if c[1] == "Gabriel Vieira" else Pal.INK))
+	var s := Control.new(); s.custom_minimum_size.y = 20; v.add_child(s); v.add_child(UI.button("Fechar", Pal.AQUA, _close, "", 50, Vector2(0, 136)))
+
+func _toggle(key: String, on: String, off: String, col := Pal.PAPER) -> Button:
+	var b := UI.button("", col, func(): pass, on if Save.get(key) else off, 46, Vector2(124, 124))
+	b.pressed.connect(func(): Save.set(key, not Save.get(key)); Save.store(); Music.apply(); if screen.has_node("Radio"): screen.get_node("Radio").visible = Save.music; b.icon = load("res://assets/icons/%s.svg" % (on if Save.get(key) else off)))
+	return b
+
+func _toys() -> void:
+	toys = Node3D.new(); add_child(toys); cam_base = cam.basis.z * 30; cam.position = cam_base
+	var shapes := [[Vector2i(0, 0)], [Vector2i(0, 0), Vector2i(1, 0)], [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)], [Vector2i(0, 0), Vector2i(0, 1)]]
+	for i in 13:
+		var m := MeshInstance3D.new(); m.mesh = Board.block_mesh(shapes[i % 4]); m.material_override = Board.brick_mat(Pal.BLOCK[i % 8], Pal.BLOCK[i % 8], true); toys.add_child(m)
+		m.position = Vector3((1 if i % 2 else -1) * randf_range(1.9, 3.9), randf_range(-7, -3), -9.5 + i * 1.46); m.rotation = Vector3(randf(), randf(), randf()) * TAU; m.scale = Vector3.ONE * randf_range(.6, .95)
+		m.set_meta("v", randf_range(.8, 1.7)); m.set_meta("w", Vector3(randf_range(-.7, .7), randf_range(-.7, .7), randf_range(-.7, .7)))
+
+func select() -> void:
+	_drop_board(); _screen("Fases"); _toys(); _scenery(0); toys.visible = false
+	_put(UI.button("", Pal.PAPER, home, "back"), Control.PRESET_TOP_LEFT, Vector2(36, 40 + safe_top)); _put(UI.label("Fases", 84, Color.WHITE), Control.PRESET_CENTER_TOP, Vector2(0, 50 + safe_top)); _put(UI.coins(), Control.PRESET_TOP_RIGHT, Vector2(-36, 62 + safe_top))
+	var sc := ScrollContainer.new(); sc.set_anchors_preset(Control.PRESET_FULL_RECT); sc.offset_top = 210 + safe_top; sc.offset_left = 50; sc.offset_right = -50; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; screen.add_child(sc)
+	var gr := GridContainer.new(); gr.columns = 4; gr.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER; gr.add_theme_constant_override("h_separation", 26); gr.add_theme_constant_override("v_separation", 26); sc.add_child(gr)
+	for i in range(1, levels.size() + 1):
+		var open := i <= Save.level; var hd := int(levels[i - 1].hard); var col: Color = Color("d9c6ef") if not open else [Pal.BLOCK[4], Pal.BLOCK[1], Color("a03a8c")][hd]
+		var b := UI.button(str(i), col, func(): game(i), "", 72, Vector2(225, 225), 44); b.disabled = not open; b.mouse_filter = Control.MOUSE_FILTER_PASS
+		var ds := UI.box(Color("e6d8f5"), 44, 13); b.add_theme_stylebox_override("disabled", ds); b.add_theme_color_override("font_disabled_color", Color("a98fc9")); gr.add_child(b)
+		if open and Save.stars.has(i):
+			var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 0); h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			for s in Save.stars[i]: h.add_child(UI.image("star", 50))
+			b.add_child(h); h.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); h.offset_top = -72; h.offset_bottom = -20
+		if i <= 28: UI.pop_in(b, .02 + ((i - 1) / 4 + (i - 1) % 4) * .035)
+	await get_tree().process_frame
+	if is_instance_valid(sc): sc.scroll_vertical = maxi(0, (mini(Save.level, 40) - 1) / 4 * 251 - 500)
+
+# ---------------- partida ----------------
+func game(level_n: int) -> void:
+	_drop_board(); n = level_n; var l: Dictionary = levels[n - 1]; _screen("Partida")
+	_scenery(n); Music.muffle(false); board = Board.new(); board.cam = cam; add_child(board); board.build(l, n); _frame()
+	limit = float(l.time); left = limit; started = false; ended = false; last_tick = 0; running = true
+	var tl := HBoxContainer.new(); tl.add_theme_constant_override("separation", 18); tl.add_child(UI.button("", Pal.PAPER, pause, "pause")); tl.add_child(UI.button("", Pal.PAPER, func(): game(n), "restart")); _put(tl, Control.PRESET_TOP_LEFT, Vector2(36, 40 + safe_top))
+	var hd := int(l.hard); var mid := VBoxContainer.new(); mid.add_theme_constant_override("separation", -6); mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(UI.label("Fase %d" % n, 46)); timer_l = UI.label("", 92); mid.add_child(timer_l)
+	if hd: 
+		var tag := PanelContainer.new(); tag.add_theme_stylebox_override("panel", UI.box([Color.WHITE, Pal.BLOCK[1], Color("a03a8c")][hd], 22, 0, Vector2(22, 2))); tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; tag.add_child(UI.label(["", "Difícil", "Muito difícil"][hd], 34, Pal.INK if hd == 1 else Color.WHITE)); mid.add_child(tag)
+	mid.custom_minimum_size.x = 380; _put(mid, Control.PRESET_CENTER_TOP, Vector2(0, 30 + safe_top)); _clock()
+	jar = Jar.new(); jar.custom_minimum_size = Vector2(168, 232); _put(jar, Control.PRESET_TOP_RIGHT, Vector2(-40, 26 + safe_top)); jar.z_index = 5; UI.pop_in(jar, .3)
+	hint = PanelContainer.new(); hint.add_theme_stylebox_override("panel", UI.box(Pal.INK, 30, 0, Vector2(32, 14))); hint.mouse_filter = Control.MOUSE_FILTER_IGNORE; hint_l = UI.label("", 38, Color.WHITE, UI.body); hint.add_child(hint_l); hint.visible = false; screen.add_child(hint)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 34); boosters.clear()
+	for k in ["freeze", "hammer", "magnet"]: row.add_child(_booster(k))
+	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -52 - safe_bot)); UI.pop_in(row, .35); _put(UI.coins(), Control.PRESET_TOP_LEFT, Vector2(36, 184 + safe_top)).name = "Coins"
+	board.touched.connect(func(): started = true; if hand: hand.queue_free(); hand = null)
+	board.bump.connect(func(a): shake = maxf(shake, a)); board.combo.connect(_combo)
+	board.scored.connect(func(p, c, cells): jar.send(cam.unproject_position(p), c, float(cells) / board.total))
+	board.cleared.connect(win); board.picked.connect(_use_on)
+	var b := board; await b.intro()
+	if b != board: return
+	if TIPS.has(n): _hint(TIPS[n], n != 1)
+	if n == 1 and not started: _teach()
+
+func _combo(p: Vector3, k: int) -> void:
+	if k < 2: return
+	var l := UI.label("Combo x%d" % k, 54 + mini(k, 8) * 5, Color.WHITE); l.add_theme_color_override("font_outline_color", Color("d1457f")); l.add_theme_constant_override("outline_size", 20); screen.add_child(l); l.reset_size()
+	var c := cam.unproject_position(p) - l.size / 2; l.position = Vector2(clampf(c.x, 20, ui.size.x - l.size.x - 20), c.y - 70); UI.pop_in(l)
+	var t := l.create_tween(); t.tween_interval(.55); t.tween_property(l, "position:y", l.position.y - 90, .4).set_ease(Tween.EASE_IN); t.parallel().tween_property(l, "modulate:a", 0.0, .4); t.tween_callback(l.queue_free)
+
+func _hint(t: String, fade: bool) -> void:
+	hint_l.text = t; hint.reset_size(); var vs := ui.size; hint.position = Vector2((vs.x - hint.size.x) / 2, vs.y - 330 - safe_bot); hint.visible = true; UI.pop_in(hint)
+	if fade:
+		var h := hint; await get_tree().create_timer(4.5).timeout
+		if is_instance_valid(h) and hint_l.text == t and mode == "": h.create_tween().tween_property(h, "scale", Vector2.ONE * .01, .2)
+
+func _teach() -> void:
+	var s: Array = levels[0].sol[0]; var i := int(s[0]); var b: Dictionary = board.lg.blocks[i]; var d: Vector2i = Logic.D[board.lg.gates[int(s[3])].side] if int(s[3]) >= 0 else Vector2i.ZERO
+	var a := cam.unproject_position(board.to3(Vector2(b.x, b.y), i, .6)); var z := cam.unproject_position(board.to3(Vector2(int(s[1]), int(s[2])) + Vector2(d) * 1.3, i, .6))
+	hand = UI.image("hand.svg", 170); hand.size = Vector2(170, 170); screen.add_child(hand); var o := Vector2(-66, -18); hand.position = a + o; hand.pivot_offset = Vector2(66, 18)
+	var t := hand.create_tween().set_loops(); t.tween_property(hand, "modulate:a", 1.0, .2).from(0.0); t.tween_property(hand, "scale", Vector2.ONE * .85, .15); t.tween_property(hand, "position", z + o, .9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT); t.tween_property(hand, "scale", Vector2.ONE, .15); t.tween_property(hand, "modulate:a", 0.0, .25); t.tween_property(hand, "position", a + o, .01); t.tween_interval(.35)
+
+func _booster(k: String) -> Button:
+	var b := UI.button("", Pal.PAPER, func(): _boost(k), "", 40, Vector2(196, 196), 48); var im := UI.image(k, 138); _put(im, Control.PRESET_CENTER, Vector2(0, -14), b)
+	var tag := PanelContainer.new(); tag.mouse_filter = Control.MOUSE_FILTER_IGNORE; var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 4); h.alignment = BoxContainer.ALIGNMENT_CENTER; tag.add_child(h); h.add_child(UI.image("coin", 34)); h.add_child(UI.label("", 34, Color.WHITE)); b.add_child(tag)
+	boosters[k] = {"btn": b, "tag": tag, "img": im}; _tag(k); return b
+
+func _tag(k: String) -> void:
+	var c: int = Save.boosters[k]; var t: PanelContainer = boosters[k].tag; var h := t.get_child(0); h.get_child(0).visible = c == 0; h.get_child(1).text = str(c) if c else str(PRICE[k])
+	t.add_theme_stylebox_override("panel", UI.box(Pal.INK if c else Color("c47a00"), 26, 0, Vector2(18, 0))); t.reset_size(); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE); t.offset_top += 14; t.offset_bottom += 14
+
+func _coins(d: int) -> void:
+	Save.coins += d
+	for c in screen.find_children("*", "PanelContainer", true, false) + (pop.find_children("*", "PanelContainer", true, false) if pop else []):
+		if c.has_meta("label"): c.get_meta("label").text = str(Save.coins); c.pivot_offset = c.size / 2; c.scale = Vector2.ONE * 1.18; c.create_tween().tween_property(c, "scale", Vector2.ONE, .3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Save.store()
+
+func _boost(k: String) -> void:
+	if not board or not board.live or ended: return
+	if mode != "": var same := mode == k; _mode(""); if same: return
+	if k == "freeze" and limit <= 0: _hint("Esta fase não tem relógio", true); return
+	if Save.boosters[k] == 0 and Save.coins < PRICE[k]: Sfx.play("locked"); _hint("Faltam %d moedas" % (PRICE[k] - Save.coins), true); return
+	if k == "freeze": _pay(k); frost += 10; started = true; Sfx.play("freeze"); _clock(); return
+	_mode(k)
+
+func _mode(k: String) -> void:
+	mode = k; board.picking = k != ""; board.highlight(k != "")
+	if k == "": hint.visible = false
+	else: _hint("Toque na peça que vai quebrar" if k == "hammer" else "Toque numa peça para puxar toda a cor", false)
+
+func _pay(k: String) -> void:
+	if Save.boosters[k] > 0: Save.boosters[k] -= 1; Save.store()
+	else: _coins(-PRICE[k])
+	_tag(k)
+
+func _use_on(i: int) -> void:
+	var k := mode; _mode(""); _pay(k); started = true; var b := board; b.live = false
+	var im := UI.image(k, 300); im.size = Vector2(300, 300); screen.add_child(im); im.z_index = 9; var to := cam.unproject_position(b.views[i].root.position + Vector3.UP * .6)
+	im.position = boosters[k].btn.global_position; var t := im.create_tween()
+	if k == "hammer":
+		im.pivot_offset = Vector2(80, 270); t.tween_property(im, "position", to + Vector2(-20, -250), .3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.parallel().tween_property(im, "rotation", .5, .3); t.tween_property(im, "rotation", -.95, .11).set_ease(Tween.EASE_IN)
+		t.tween_callback(func(): if is_instance_valid(b): b.smash([i], false); b.live = true); t.tween_property(im, "rotation", -.5, .15); t.tween_property(im, "modulate:a", 0.0, .18)
+	else:
+		im.pivot_offset = Vector2(150, 150); im.rotation = PI; t.tween_property(im, "position", Vector2(ui.size.x / 2 - 150, 330 + safe_top), .35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.tween_callback(func(): if is_instance_valid(b): b.smash(b.same_color(i), true); b.live = true)
+		for a in [.12, -.12, .1, -.08, 0]: t.tween_property(im, "rotation", PI + a, .08)
+		t.tween_property(im, "scale", Vector2.ZERO, .22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	t.tween_callback(im.queue_free)
+
+# ---------------- janelas ----------------
+func _popup() -> VBoxContainer:
+	if pop: pop.queue_free()
+	if board: board.release()
+	Music.muffle(true); pop = Control.new(); pop.set_anchors_preset(Control.PRESET_FULL_RECT); pop.mouse_filter = Control.MOUSE_FILTER_STOP; pop.z_index = 20; ui.add_child(pop)
+	var dim := ColorRect.new(); dim.color = Color(Pal.DEEP, .62); dim.set_anchors_preset(Control.PRESET_FULL_RECT); dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; pop.add_child(dim); dim.modulate.a = 0; dim.create_tween().tween_property(dim, "modulate:a", 1.0, .2)
+	var cc := CenterContainer.new(); cc.set_anchors_preset(Control.PRESET_FULL_RECT); cc.mouse_filter = Control.MOUSE_FILTER_IGNORE; pop.add_child(cc)
+	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(Pal.PAPER, 64, 18, Vector2(64, 56))); p.custom_minimum_size.x = 820; cc.add_child(p); var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 30); v.alignment = BoxContainer.ALIGNMENT_CENTER; p.add_child(v); UI.pop_in(p); return v
+
+func _close() -> void:
+	Music.muffle(false)
+	if pop: pop.queue_free(); pop = null
+
+func pause() -> void:
+	if ended or not running: return
+	if mode != "": _mode("")
+	var v := _popup(); v.add_child(UI.label("Pausa", 96)); v.add_child(UI.button("Continuar", Pal.RED, _close, "play", 58, Vector2(0, 150))); v.add_child(UI.button("Recomeçar fase", Pal.AQUA, func(): game(n), "restart", 50, Vector2(0, 140))); v.add_child(UI.button("Início", Pal.AQUA, home, "home", 50, Vector2(0, 140)))
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 28); h.add_child(_toggle("music", "music", "nomusic", Pal.AQUA)); h.add_child(_toggle("sound", "sound", "mute", Pal.AQUA)); h.add_child(_toggle("haptics", "buzz", "nobuzz", Pal.AQUA)); v.add_child(h)
+
+func win() -> void:
+	if ended: return
+	ended = true; running = false; var st := 3
+	if limit > 0: st = 3 if left > limit * .4 else 2 if left > limit * .15 else 1
+	var gain := 20 + 10 * st + int(levels[n - 1].hard) * 30; Save.level = maxi(Save.level, mini(n + 1, levels.size())); Save.stars[n] = maxi(st, Save.stars.get(n, 0)); Save.store()
+	board.outro(); Sfx.play("win"); Save.buzz(60)
+	for i in 5: board.crumbs.burst(Vector3(randf_range(-2.5, 2.5), .5, randf_range(-3, 3)), Vector3.ZERO, Pal.BLOCK[i], 34, 1.5, 1.4)
+	var b := board; await get_tree().create_timer(.8).timeout
+	if b != board: return
+	var v := _popup(); var last := n >= levels.size(); v.add_child(UI.label("Tudo desmontado!", 84))
+	var j := Jar.new(); j.glass = Color("cfeeea"); j.edge = Color("9ad3cb"); j.custom_minimum_size = Vector2(290, 390); j.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(j); j.fill_from(jar)
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 12); v.add_child(h)
+	for i in 3:
+		var s := UI.image("star", 150 if i != 1 else 180); h.add_child(s); s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		if i >= st: s.modulate = Color(.35, .6, .6, .28)
+		else: UI.pop_in(s, .75 + i * .22); get_tree().create_timer(.8 + i * .22).timeout.connect(func(): Sfx.play("star", 1.0 + i * .12))
+	var g := HBoxContainer.new(); g.alignment = BoxContainer.ALIGNMENT_CENTER; g.add_child(UI.image("coin", 72)); g.add_child(UI.label("+%d" % gain, 64)); v.add_child(g); UI.pop_in(g, 1.4)
+	get_tree().create_timer(1.45).timeout.connect(func(): Sfx.play("coin"))
+	Save.coins += gain; Save.store()
+	v.add_child(UI.button("Ver fases" if last else "Próxima fase", Pal.RED, (select if last else func(): game(n + 1)), "grid" if last else "play", 62, Vector2(0, 160)))
+
+func lose() -> void:
+	ended = true; board.release(); board.live = false; if mode != "": _mode("")
+	Sfx.play("lose"); Save.buzz(120); shake = .5
+	await get_tree().create_timer(.5).timeout
+	if not board: return
+	var v := _popup(); v.add_child(UI.label("O tempo acabou", 88)); var k := board.lg.alive; v.add_child(UI.label("Faltou só 1 peça." if k == 1 else "Faltaram %d peças." % k, 46, Color("3d6f78"), UI.body))
+	var more := UI.button("Mais 20 segundos", Pal.SUN, func(): 
+		if Save.coins < 100: Sfx.play("locked"); return
+		_coins(-100); left = 20; ended = false; board.live = true; _close(); _clock(), "", 52, Vector2(0, 150)); more.disabled = Save.coins < 100; more.add_theme_stylebox_override("disabled", UI.box(Color("d5e6e4"), 38, 13)); more.add_theme_color_override("font_disabled_color", Color("7f9fa0")); v.add_child(more)
+	var c := HBoxContainer.new(); c.alignment = BoxContainer.ALIGNMENT_CENTER; c.add_child(UI.image("coin", 48)); c.add_child(UI.label("custa 100, você tem %d" % Save.coins, 38, Color("3d6f78"), UI.body)); v.add_child(c)
+	v.add_child(UI.button("Tentar de novo", Pal.RED, func(): game(n), "restart", 54, Vector2(0, 150))); v.add_child(UI.button("Início", Pal.AQUA, home, "home", 48, Vector2(0, 130)))
