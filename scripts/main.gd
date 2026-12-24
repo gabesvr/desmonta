@@ -20,7 +20,6 @@ var board: Board
 var table: MeshInstance3D
 var sky_mat: ShaderMaterial
 var petals: Petals
-var mascot: TextureRect
 var toys: House                # a escultura da tela inicial
 var n := 1
 var spent := 0.0              # segundos gastos na fase
@@ -181,7 +180,7 @@ func _drop_board() -> void:
 	_keep(); _unhelp(); plan = []; if solver: solver.stop = true; solver = null
 	running = false; mode = ""; frost = 0
 	if board: board.queue_free(); board = null
-	if toys: toys.queue_free(); toys = null; cam.make_current()
+	_drop_toys()
 
 func _put(c: Control, preset: int, pos: Vector2, parent: Control = null) -> Control:
 	(parent if parent else screen).add_child(c); c.set_anchors_preset(preset); var m := c.get_combined_minimum_size().max(c.custom_minimum_size)
@@ -286,6 +285,10 @@ func _toggle(key: String, on: String, off: String, col := Pal.PAPER) -> Button:
 	var b := UI.button("", col, func(): pass, on if Save.get(key) else off, 46, Vector2(124, 124))
 	b.pressed.connect(func(): Save.set(key, not Save.get(key)); Save.store(); Music.apply(); if screen.has_node("Radio"): screen.get_node("Radio").visible = Save.music; b.icon = load("res://assets/icons/%s.svg" % (on if Save.get(key) else off)))
 	return b
+
+func _drop_toys() -> void:
+	if toys: toys.queue_free(); toys = null
+	cam.make_current()
 
 func _toys() -> void:
 	cam_base = cam.basis.z * 30; cam.position = cam_base

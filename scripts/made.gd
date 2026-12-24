@@ -3,7 +3,7 @@ class_name Made
 ## A ficha (nome e look) fica na conta; imagens e música são baixadas uma vez e guardadas pelo sha256 do conteúdo.
 ## look, por tipo (cores em hexadecimal, tudo opcional):
 ##   theme: sky [alto, meio, baixo], table [alto, baixo], tray [[parede, piso, piso] x 3], tray_style 1 a 4 (ouro, nogueira, madeira clara, laca), fall, n, size; arquivos sky, table e fall
-##   hat:   arquivo img, o mascote inteiro já com o enfeite (640 x 760, fundo transparente)
+##   hat:   arquivo img, o desenho que fica de pé na base, no lugar da escultura (640 x 760, fundo transparente)
 ##   fx:    base (kit que empresta o som), tint, size, float; arquivo img
 ##   song:  color; arquivo song (ogg, mp3 ou wav)
 const NEED := {"theme": [], "hat": ["img"], "fx": ["img"], "song": ["song"]}

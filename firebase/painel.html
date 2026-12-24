@@ -102,9 +102,9 @@ const EMU = new URLSearchParams(location.search).has('emu');   // testes, contra
 const KEY = 'AIzaSyAn_DK0RYXGMRyP775Md1cLm-CJLvIsnTQ', DOCS = 'projects/desmonta-jogo/databases/(default)/documents/';
 const AUTH = (EMU ? 'http://127.0.0.1:9199/' : 'https://') + 'identitytoolkit.googleapis.com/v1/accounts:', TOKEN = (EMU ? 'http://127.0.0.1:9199/' : 'https://') + 'securetoken.googleapis.com/v1/token', DB = (EMU ? 'http://127.0.0.1:8181' : 'https://firestore.googleapis.com') + '/v1/';
 // os mesmos itens de scripts/shop.gd (tests/shop.gd confere)
-const SHOP = { theme: { sakura: 'Amendoeira', lofi: 'Noite no Ródano', candy: 'Campo de trigo', space: 'Noite Estrelada', wave: 'A Grande Onda' }, hat: { laco: 'Laço', bone: 'Boné', oculos: 'Óculos', fones: 'Fones', coroa: 'Coroa' },
+const SHOP = { theme: { sakura: 'Amendoeira', lofi: 'Noite no Ródano', candy: 'Campo de trigo', space: 'Noite Estrelada', wave: 'A Grande Onda' }, hat: { laco: 'Ponte', bone: 'Farol', oculos: 'Arcos', fones: 'Espiral', coroa: 'Cidadela' },
   fx: { bubble: 'Bolhas', candy: 'Doce', star: 'Estrelas', arcade: 'Arcade' }, song: { lofi: 'Lofi', caixinha: 'Caixinha', '8bit': '8-bit', festa: 'Festa', mine: 'Minha música' } };
-const KIND = { theme: 'Tema', hat: 'Mascote', fx: 'Efeito', song: 'Música', coins: 'Moedas' }, COLOR = { coins: '#b06a00', theme: '#2a7de1', hat: '#c93a7c', fx: '#8a4de0', song: '#117f8b' }, NEED = { theme: [], hat: ['img'], fx: ['img'], song: ['song'] };
+const KIND = { theme: 'Tema', hat: 'Escultura', fx: 'Efeito', song: 'Música', coins: 'Moedas' }, COLOR = { coins: '#b06a00', theme: '#2a7de1', hat: '#c93a7c', fx: '#8a4de0', song: '#117f8b' }, NEED = { theme: [], hat: ['img'], fx: ['img'], song: ['song'] };
 const $ = i => document.getElementById(i), num = n => n.toLocaleString('pt-BR');
 let token = '', refresh = '', until = 0, people = [], who = null, tab = 'coins', pack = null, asking = false, busy = false, urls = [];
 

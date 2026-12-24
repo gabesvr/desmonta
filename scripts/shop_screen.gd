@@ -1,7 +1,7 @@
 class_name ShopScreen
 extends Control
 ## Tela da lojinha: tocar num item mostra ou toca antes de comprar; o botão grande compra, usa ou troca.
-const ABOUT := {"theme": "Muda o céu, a mesa e a bandeja", "hat": "Fica com o mascote na tela inicial", "fx": "Rastro, partículas e sons das peças", "song": "Toca quando você vence a fase"}
+const ABOUT := {"theme": "Muda o céu, a mesa e a bandeja", "hat": "Fica na tela inicial", "fx": "Rastro, partículas e sons das peças", "song": "Toca quando você vence a fase"}
 const CARD := Color("e9e4d6")
 const SOFT := Color("5b686b")
 const TRAY := 4                 # fase usada de amostra para o tema
@@ -20,7 +20,6 @@ var on_table := false
 var jump: Tween
 var sheet: PanelContainer
 var stage: Control              # espaço livre entre o topo e o painel
-var mascot: TextureRect
 var sample: Board
 var run := 0                    # troca a cada demonstração: a anterior para sozinha
 var gone := false
@@ -46,7 +45,6 @@ func _ready() -> void:
 	sheet.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE); sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	about = PanelContainer.new(); about.add_theme_stylebox_override("panel", UI.box(Pal.INK, 30, 0, Vector2(30, 10))); about.mouse_filter = Control.MOUSE_FILTER_IGNORE; about.add_child(UI.label("", 36, Color.WHITE, UI.body)); add_child(about)
 	view = UI.button("", Pal.PAPER, _flip, "", 38, Vector2(0, 92), 32); add_child(view)
-	mascot = UI.mascot(Shop.now("hat"), 720); stage.add_child(mascot); mascot.size = mascot.custom_minimum_size
 	resized.connect(_layout); sheet.resized.connect(_layout); open("theme")
 
 ## Antes de sair: sem prévia, sem música e sem amostra no cenário.
@@ -64,10 +62,8 @@ func _layout() -> void:
 	if gone or not is_inside_tree(): return
 	var a := _area(); about.reset_size(); about.position = Vector2((size.x - about.size.x) / 2, sheet.position.y - 24 - about.size.y)
 	view.reset_size(); view.position = Vector2((size.x - view.size.x) / 2, sheet.position.y - 20 - view.size.y)
-	# o enfeite passa do topo do mascote: a conta reserva esse espaço
-	var k := minf(1.0, a.size.y / (mascot.size.y * 760 / 560)); mascot.scale = Vector2.ONE * k; mascot.pivot_offset = Vector2.ZERO
-	mascot.position = Vector2(size.x / 2 - mascot.size.x * k / 2, a.end.y - mascot.size.y * k - maxf(0, a.size.y - mascot.size.y * k * 760 / 560) / 2)
 	if sample: main._frame_in(sample, a)
+	if kind == "hat" and main.toys: main.toys.frame(a)
 
 func open(k: String) -> void:
 	if gone: return
@@ -77,7 +73,9 @@ func open(k: String) -> void:
 	for c in grid.get_children(): grid.remove_child(c); c.queue_free()
 	cards = {}; scroll.scroll_vertical = 0
 	for i in Shop.list(k): _card(i)
-	about.get_child(0).text = ABOUT[k] if k != "song" or Save.sound else "Ligue o som do jogo para ouvir"; about.visible = k != "theme"; view.visible = k == "theme"; view.text = "Ver a mesa das fases"; mascot.visible = k == "hat"; UI.dress(mascot, Shop.now("hat"))
+	about.get_child(0).text = ABOUT[k] if k != "song" or Save.sound else "Ligue o som do jogo para ouvir"; about.visible = k != "theme"; view.visible = k == "theme"; view.text = "Ver a mesa das fases"; 
+	if k == "hat": _show(Shop.now("hat"))
+	elif main.toys: main._drop_toys(); main._scenery(0)
 	if k == "theme": _sample(TRAY)
 	elif k in ["fx", "song"]: _sample(DEMO)
 	refresh(); _layout()
@@ -126,7 +124,7 @@ func choose(id: String) -> void:
 	sel = id; Shop.trying = {kind: id}; run += 1
 	match kind:
 		"theme": main._scenery(TRAY if on_table else 0); _sample(TRAY); _hop(sample)
-		"hat": UI.dress(mascot, id); _bounce()
+		"hat": _show(id)
 		"fx": _sample(DEMO); _play(run)
 		"song":
 			if sample: _hop(sample)
@@ -140,12 +138,12 @@ func _buy() -> void:
 	if kind == "song" and sel == "mine": refresh(); main.pick_song()
 	else: _use()
 
-func _use() -> void: Shop.use(kind, sel); refresh(); if mascot.visible: _bounce()
+func _use() -> void: Shop.use(kind, sel); refresh()
 
-func _bounce() -> void:
-	if jump: jump.kill()
-	_layout(); var k := mascot.scale.x; mascot.pivot_offset = Vector2(mascot.size.x / 2, mascot.size.y); mascot.position -= mascot.pivot_offset * (1 - k)
-	jump = mascot.create_tween(); mascot.scale = Vector2(1.1, .88) * k; jump.tween_property(mascot, "scale", Vector2.ONE * k, .7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+## A escultura escolhida cai já montada e continua se desmontando sozinha.
+func _show(id: String) -> void:
+	if not main.toys: main._toys(); main._scenery(0)
+	main.toys.build(id); main.toys.frame(_area())
 
 # ---------------- amostra 3D ----------------
 func _sample(level_n: int) -> void:
@@ -187,7 +185,7 @@ class Badge extends Control:
 	func _init(k: String, i: String) -> void:
 		kind = k; id = i; custom_minimum_size = Vector2(100, 100); mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if kind == "hat":
-			clip_contents = true; var m := UI.mascot(id, 104); m.size = m.custom_minimum_size; m.position = Vector2(-2, 100 - m.size.y + 4 if id == "none" else 100 - m.size.y + 14); add_child(m)
+			var m := UI.sculpture(id, 100); m.size = Vector2(100, 100); add_child(m)
 		elif kind == "song": var n := UI.image("music.svg", 56); n.position = Vector2(20, 22); n.size = Vector2(56, 56); add_child(n)
 	func _draw() -> void:
 		var c := Vector2(50, 50)

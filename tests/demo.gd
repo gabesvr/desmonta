@@ -24,6 +24,19 @@ func run(w: String) -> void:
 			m.home(); await wait(1.2); await shot("cont_home"); var q: int = Save.last; print("LAST %d" % q); m.game(q); await wait(3.2); await shot("cont_a")
 			print("VOLTOU %s relogio=%d/%d" % [JSON.stringify(m.board.lg.snapshot()).md5_text(), m.limit - m.spent, m.limit]); await play(q, m.levels[q - 1].sol.size() / 2)
 			print("DEPOIS fase=%d guardadas=%d" % [Save.level, Save.runs.size()])
+		"sculptv":   # para gravar com --write-movie
+			for i in House.FILE: Save.owned["hat/" + i] = true
+			m.shop(); await wait(.8); var s: ShopScreen = m.screen.get_child(0); s.open("hat")
+			for i in House.FILE: s.choose(i); await wait(4.0)
+			Shop.use("hat", "bone"); Save.owned["theme/space"] = true; Shop.use("theme", "space"); m.home(); await wait(4.5)
+		"sculpt":   # cada escultura montada e aberta, no início e na loja
+			for i in House.FILE:
+				Save.owned["hat/" + i] = true; Shop.use("hat", i); m.home(); await wait(.5); await shot("esc_%s_a" % i); await wait(2.6); await shot("esc_%s_b" % i)
+			m.shop(); await wait(.6); var s: ShopScreen = m.screen.get_child(0); s.open("hat")
+			for i in House.FILE: s.choose(i); await wait(.9); await shot("esc_%s_loja" % i)
+			var img := FileAccess.get_file_as_bytes("res://assets/icons/coin.png"); var c := HashingContext.new(); c.start(HashingContext.HASH_SHA256); c.update(img); var h := c.finish().hex_encode()   # presente feito para a pessoa
+			Made.folder = "user://teste_presentes/"; Made.store(h, img); print("PRESENTE ", Made.add({"kind": "hat", "id": "so_dela", "name": "Só dela", "look": "{}", "files": ["img:" + h]}))
+			Save.owned["hat/so_dela"] = true; Shop.use("hat", "so_dela"); m.home(); await wait(1.5); await shot("esc_dela"); Shop.use("hat", "none"); Made.keep([])
 		"options": m.home(); await wait(.8); m.options(); await wait(.7); await shot("options"); Cloud.on = true; m.options(); await wait(.7); await shot("options_conta"); Cloud.on = false
 		"credits": m.home(); await wait(.8); m.credits(); await wait(.7); await shot("credits")
 		"home": m.home(); await wait(1.2); await shot("home")
@@ -54,7 +67,7 @@ func run(w: String) -> void:
 			m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(.3); print("VOLTAR 1: janela=%s na loja=%s em uso=%s" % [Songs.is_open(), is_instance_valid(s) and not s.gone, Shop.now("song")])
 			m.pick_song(); Songs._confirm(); await wait(.3); Shop.trying = {}; print("ESCOLHEU em uso=%s" % Shop.now("song")); await shot("mine_used")
 			for k in 3: for t in Shop.KINDS: s.open(t); for i in Shop.list(t): s.choose(i.id); await wait(.12)
-			s.open("song"); s.choose("festa"); s.open("fx"); s.choose("star"); await wait(1.1); m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(.2); print("VOLTAR 2: previa=%s tocando=%s mascote=%s" % [Shop.trying, Songs.p.playing, is_instance_valid(m.mascot)])
+			s.open("song"); s.choose("festa"); s.open("fx"); s.choose("star"); await wait(1.1); m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(.2); print("VOLTAR 2: previa=%s tocando=%s escultura=%s" % [Shop.trying, Songs.p.playing, m.toys != null])
 			await wait(2.5); print("AMOSTRAS soltas=%d" % m.get_children().filter(func(c): return c is Board).size())
 			for e in ["", ".cfg", ".tmp"]: if FileAccess.file_exists("user://teste_musica" + e): DirAccess.remove_absolute("user://teste_musica" + e)
 		"gifts":   # com o emulador ligado e os presentes já enviados a presente@example.com; sem nenhum, só cria a conta

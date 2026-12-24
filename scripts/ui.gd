@@ -40,15 +40,11 @@ static func image(n: String, sz: float) -> TextureRect:
 	var t := TextureRect.new(); t.texture = load("res://assets/icons/%s" % (n if "." in n else n + (".svg" if ResourceLoader.exists("res://assets/icons/%s.svg" % n) else ".png"))); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.custom_minimum_size = Vector2(sz, sz); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; return t
 
-## Mascote com a roupinha. A imagem vestida tem 200 px a mais em cima: ela sai da caixa e o corpo fica no lugar.
-static func mascot(hat: String, w := 640.0) -> TextureRect:
-	var t := image("mascot", 0); t.custom_minimum_size = Vector2(w, w * 560 / 640)
-	var o := image("mascot", 0); o.name = "Hat"; o.set_anchors_preset(Control.PRESET_FULL_RECT); o.anchor_top = -200.0 / 560; t.add_child(o); dress(t, hat); return t
+## Miniatura da escultura. Os códigos são os das antigas roupinhas do mascote: quem comprou uma ficou com a escultura.
+static func sculpture(id: String, w: int) -> TextureRect:
+	var t := image("esc_" + House.FILE.get(id, "casa"), w); var own := Made.image("hat", id); if own: t.texture = own
+	return t
 
-static func dress(t: TextureRect, hat: String) -> void:
-	var path := "res://assets/icons/mascot_%s.png" % hat; var own := Made.image("hat", hat); var on := own != null or hat != "none" and ResourceLoader.exists(path)
-	t.self_modulate.a = 0.0 if on else 1.0; t.get_node("Hat").visible = on
-	if on: t.get_node("Hat").texture = own if own else load(path)
 
 static func coins() -> PanelContainer:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", box(Color(1, 1, 1, .85), 34, 0, Vector2(18, 6))); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); p.add_child(h)

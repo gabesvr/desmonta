@@ -24,5 +24,5 @@ As regras do jogo, as fases, o progresso, as compras e as pinturas da loja não 
 
 ## Em aberto (perguntar)
 - Cartaz como tema da loja.
-- O que fazer com as roupinhas do mascote; a sugestão é virar esculturas. Até decidir, nenhuma compra é apagada.
+- Roupinhas do mascote: viraram esculturas (Ponte, Farol, Arcos, Espiral e Cidadela), com os mesmos códigos; quem comprou ficou com a escultura.
 - Trilha: músicas livres nesse clima e música do próprio aparelho no fundo. Artistas comerciais não entram no jogo.

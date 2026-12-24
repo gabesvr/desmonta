@@ -208,10 +208,10 @@ static func again(m: Node3D) -> void:
 
 static func gift(m: Node3D, g: Dictionary) -> void:
 	var cash: bool = g.kind == "coins"; var i := {} if cash else Shop.item(g.kind, g.id); var v: VBoxContainer = m._popup(); v.add_theme_constant_override("separation", 22)
-	v.add_child(UI.label("Você ganhou\num presente!", 80)); var im := UI.mascot(g.id, 400) if g.kind == "hat" else UI.image("coin" if cash else "star", 200); im.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var gap := Control.new(); gap.custom_minimum_size.y = 90 if g.kind == "hat" else 0; v.add_child(gap); v.add_child(im)
+	v.add_child(UI.label("Você ganhou\num presente!", 80)); var im := UI.sculpture(g.id, 400) if g.kind == "hat" else UI.image("coin" if cash else "star", 200); im.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var gap := Control.new(); gap.custom_minimum_size.y = 0; v.add_child(gap); v.add_child(im)
 	if cash: v.add_child(UI.label("%d moedas" % g.n, 64, Pal.RED))
-	else: v.add_child(UI.label("%s: %s" % [{"theme": "Tema", "hat": "Mascote", "fx": "Efeito", "song": "Música"}[g.kind], i.name], 54, Pal.RED))
+	else: v.add_child(UI.label("%s: %s" % [{"theme": "Tema", "hat": "Escultura", "fx": "Efeito", "song": "Música"}[g.kind], i.name], 54, Pal.RED))
 	if g.get("msg", "") != "": v.add_child(note(g.msg, 40))
 	if cash: v.add_child(UI.button("Oba!", Pal.RED, func(): m._close(); m.news(), "", 54, Vector2(0, 144))); Sfx.play("coin"); return
 	v.add_child(UI.button("Usar agora", Pal.RED, func(): Shop.use(g.kind, g.id); m.home(), "", 54, Vector2(0, 144))); v.add_child(UI.button("Depois", Pal.AQUA, func(): m._close(); m.news(), "", 50, Vector2(0, 132)))
