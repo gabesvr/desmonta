@@ -33,6 +33,11 @@ func run(w: String) -> void:
 			s.open("song"); s.choose("mine"); await wait(.6); s._buy(); await wait(.8); await shot("shop_mine")
 			Save.coins = 900; s.open("hat"); s.choose("coroa"); s._buy(); s.open("theme"); s.choose("space"); await wait(.5); await shot("shop_miss"); s._flip(); await wait(.5); await shot("shop_table")
 			m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(1.3); await shot("shop_home"); print("LOJA tela=%s previa=%s moedas=%d em uso=%s" % [m.screen.get_children().size() > 0 and m.mascot.is_inside_tree(), Shop.trying, Save.coins, Save.using])
+		"artv":   # para gravar com --write-movie
+			for i in ["space", "wave", "candy", "lofi", "sakura"]: Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); await wait(5.0)
+			Shop.use("theme", "space"); m.game(5); await wait(2.0); await play(5)
+		"art":   # cada tema no menu e numa fase, em tamanho real
+			for i in Themes.LOOKS: Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); await wait(1.4); await shot("art_%s_home" % i); m.game(97); await wait(3.0); await shot("art_%s_jogo" % i)
 		"shopthemes":   # cada tema com o céu do início e com a mesa
 			m.shop(); await wait(.6); var s: ShopScreen = m.screen.get_child(0)
 			for i in Shop.list("theme"):

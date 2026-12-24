@@ -33,7 +33,7 @@ O jogo não está na Play Store: no Android, abra o APK e permita a instalação
 - **Chave e cadeado**, **tapete colorido**, **caixote** e **casca tripla** a partir da fase 81, onde o jogo fica difícil de verdade
 - **Congelar, Martelo e Ímã** para quando apertar
 - Combos, moedas, estrelas e um pote que enche com os caquinhos
-- **Loja** com as moedas que você ganha jogando: 4 temas, 5 roupinhas para o mascote, 4 kits de efeito e 4 músicas de vitória, tudo só visual e sonoro
+- **Loja** com as moedas que você ganha jogando: 5 temas com pinturas de Van Gogh e Hokusai que se mexem, 5 roupinhas para o mascote, 4 kits de efeito e 4 músicas de vitória, tudo só visual e sonoro
 - **Minha música**: escolha um trecho de uma música sua para tocar na vitória; o arquivo não sai do aparelho
 - **Conta** com Google ou e-mail: o progresso fica guardado e volta quando você entra em outro aparelho
 - **Presentes**: moedas e itens que chegam direto na sua conta
@@ -45,7 +45,7 @@ O jogo não está na Play Store: no Android, abra o APK e permita a instalação
 
 <img src="docs/novidades.webp" alt="Fases 87, 92, 97, 116 e 130, com cadeado, tapete, caixote e casca tripla">
 
-<img src="docs/loja.webp" alt="Loja com temas, mascote e efeitos, e fases nos temas Sakura, Noite lofi, Doceria e Espaço">
+<img src="docs/loja.webp" alt="Loja com temas, mascote e efeitos, e fases dentro das pinturas de Van Gogh e Hokusai">
 
 ## Para desenvolver
 
@@ -95,4 +95,4 @@ tools/assets.sh --sem-icones && godot --headless --import
 
 ## Créditos
 
-Desenvolvido por **Gabriel Vieira**. Música, sons e fontes de terceiros estão em [CREDITOS.md](CREDITOS.md).
+Desenvolvido por **Gabriel Vieira**. Pinturas, música, sons e fontes de terceiros estão em [CREDITOS.md](CREDITOS.md).

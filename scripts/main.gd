@@ -192,7 +192,8 @@ func home() -> void:
 	row.add_child(_toggle("music", "music", "nomusic")); row.add_child(_toggle("sound", "sound", "mute")); row.add_child(_toggle("haptics", "buzz", "nobuzz"))
 	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -225 - safe_bot)); UI.pop_in(row, .3)
 	var by := Button.new(); by.flat = true; by.focus_mode = Control.FOCUS_NONE; by.text = "Desenvolvido por Gabriel Vieira"; by.add_theme_font_override("font", UI.body); by.add_theme_font_size_override("font_size", 38)
-	for k in ["font_color", "font_hover_color", "font_pressed_color"]: by.add_theme_color_override(k, Color("5a3a78"))
+	for k in ["font_color", "font_hover_color", "font_pressed_color"]: by.add_theme_color_override(k, Color("fff3dc") if Themes.LOOKS.has(Shop.now("theme")) else Color("5a3a78"))
+	if Themes.LOOKS.has(Shop.now("theme")): by.add_theme_constant_override("outline_size", 14); by.add_theme_color_override("font_outline_color", Color("23203a"))
 	by.custom_minimum_size = Vector2(700, 100); by.pressed.connect(credits); _put(by, Control.PRESET_CENTER_BOTTOM, Vector2(0, -80 - safe_bot))
 	Update.check(self); news()
 
@@ -247,7 +248,7 @@ func _radio() -> void:
 
 func credits() -> void:
 	Sfx.play("button"); var v := _popup(); v.add_theme_constant_override("separation", 14); v.add_child(UI.label("Créditos", 88))
-	for c in [["Desenvolvido por", "Gabriel Vieira"], ["Música lofi", "HoliznaCC0"], ["Sons", "zq, Kenney e OpenGameArt"], ["Feito com", "Godot e Blender"]]:
+	for c in [["Desenvolvido por", "Gabriel Vieira"], ["Música lofi", "HoliznaCC0"], ["Pinturas", "Van Gogh e Hokusai"], ["Sons", "zq, Kenney e OpenGameArt"], ["Feito com", "Godot e Blender"]]:
 		var g := Control.new(); g.custom_minimum_size.y = 8; v.add_child(g); v.add_child(UI.label(c[0], 34, Color("6b8f96"), UI.body)); v.add_child(UI.label(c[1], 64 if c[1] == "Gabriel Vieira" else 46, Pal.RED if c[1] == "Gabriel Vieira" else Pal.INK))
 	var s := Control.new(); s.custom_minimum_size.y = 20; v.add_child(s); v.add_child(UI.button("Fechar", Pal.AQUA, _close, "", 50, Vector2(0, 136)))
 

@@ -18,6 +18,10 @@ func _fill(n: int) -> void:
 		match kind:
 			"rain": p.v = randf_range(.75, 1.15); p.s = randf_range(34, 80); p.c = Color("b9c8ff")
 			"sprinkle": p.v = randf_range(.05, .10); p.s = randf_range(11, 16); p.c = [Color("ff9ebb"), Color("9fe0e6"), Color("fff3dc"), Color("c9b0f2"), Color("ffd98a")][i % 5]
+			"blossom": p.c = [Color("fffdf6"), Color("fdeef0"), Color("f7dfe2")][i % 3]
+			"chaff": p.v = randf_range(.04, .09); p.s = randf_range(7, 13); p.c = [Color("ffe08a"), Color("f2b63c"), Color("fff3c4")][i % 3]
+			"fire": p.v = -randf_range(.006, .02); p.s = randf_range(5, 11); p.c = [Color("ffe27a"), Color("ffc94a")][i % 2]
+			"foam": p.v = randf_range(.03, .09); p.s = randf_range(4, 13); p.c = [Color("ffffff"), Color("eaf4f6")][i % 2]
 			"star": p.v = randf_range(.008, .022); p.s = randf_range(5, 13); p.c = [Color("ffffff"), Color("ffe9b8"), Color("c4d4ff")][i % 3]
 		ps.append(p)
 	if kind == "star" and n > 0: ps[0].merge({"v": .42, "s": 150.0, "y": -.6, "c": Color("fff4d6"), "comet": true}, true)
@@ -30,13 +34,19 @@ func _process(dt: float) -> void:
 		if p.has("comet"):
 			if p.y > .7: p.y = randf_range(-3.2, -1.6); p.x = randf_range(.9, 1.3) - p.y * .9   # passa de vez em quando
 			continue
+		if p.y < -.05: p.y = 1.05; p.x = randf()
 		if p.y > 1.05: p.y = -.05; p.x = randf() * 1.2
 		if p.x < -.05: p.x = 1.05
 	queue_redraw()
 func _draw() -> void:
 	match kind:
 		"rain": for p in ps: var o := Vector2(p.x * size.x, p.y * size.y); draw_line(o, o + Vector2(.06, -1) * p.s, Color(p.c, .38 * fade), 3.0, true)
-		"sprinkle": _sprinkles()
+		"sprinkle", "chaff": _sprinkles()
+		"foam": for p in ps: draw_circle(Vector2(p.x * size.x, p.y * size.y), p.s * .5, Color(p.c, .85 * fade), true, -1, true)
+		"fire":   # vaga-lumes: miolo e halo
+			for p in ps:
+				var o := Vector2(p.x * size.x, p.y * size.y); var g: float = (.5 + .5 * sin(p.a * 2.2)) * fade
+				for k in 4: draw_circle(o, p.s * (3.4 - k * .9), Color(p.c, g * [.07, .10, .18, .95][k]), true, -1, true)
 		"star": _stars()
 		"art": for p in ps: var s: Vector2 = Vector2(1, art.get_height() / float(art.get_width())) * p.s * 2.6 * big; draw_set_transform(Vector2(p.x * size.x, p.y * size.y), sin(p.a) * .5); draw_texture_rect(art, Rect2(-s / 2, s), false, Color(1, 1, 1, .92 * fade))
 		_: _petals()

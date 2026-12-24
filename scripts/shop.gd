@@ -3,8 +3,8 @@ class_name Shop
 ## Tudo é só visual ou sonoro. gift = exclusivo: só aparece para quem ganhou. Os feitos para uma pessoa ficam em Made.
 const KINDS := {"theme": "Temas", "hat": "Mascote", "fx": "Efeitos", "song": "Músicas"}
 static var ITEMS := {
-	"theme": [{"id": "classic", "name": "Clássico", "price": 0}, {"id": "sakura", "name": "Sakura", "price": 400}, {"id": "lofi", "name": "Noite lofi", "price": 600},
-		{"id": "candy", "name": "Doceria", "price": 800}, {"id": "space", "name": "Espaço", "price": 1000}],
+	"theme": [{"id": "classic", "name": "Clássico", "price": 0}, {"id": "sakura", "name": "Amendoeira", "price": 400}, {"id": "lofi", "name": "Noite no Ródano", "price": 600},
+		{"id": "candy", "name": "Campo de trigo", "price": 800}, {"id": "space", "name": "Noite Estrelada", "price": 1000}, {"id": "wave", "name": "A Grande Onda", "price": 1200}],
 	"hat": [{"id": "none", "name": "Sem nada", "price": 0}, {"id": "laco", "name": "Laço", "price": 150}, {"id": "bone", "name": "Boné", "price": 200}, {"id": "oculos", "name": "Óculos", "price": 250},
 		{"id": "fones", "name": "Fones", "price": 300}, {"id": "coroa", "name": "Coroa", "price": 400}],
 	"fx": [{"id": "classic", "name": "Clássico", "price": 0}, {"id": "bubble", "name": "Bolhas", "price": 300}, {"id": "candy", "name": "Doce", "price": 400},

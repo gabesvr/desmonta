@@ -178,10 +178,11 @@ func _play(me: int) -> void:
 
 ## Desenho redondo de cada item na lista.
 class Badge extends Control:
-	const SKY := {"classic": ["7f86ec", "ffb7c6", "8cd9c9"], "sakura": ["3f82dc", "ffc2d6", "e8c08e"], "lofi": ["241a52", "7a4a9c", "f0a860"], "candy": ["5a2413", "ff6fae", "eebb70"], "space": ["0f1238", "3a2f8f", "6a5ae0"]}
+	const SKY := ["7f86ec", "ffb7c6", "8cd9c9"]
 	const TINT := {"classic": "2a7de1", "bubble": "38b6e8", "candy": "ff6fae", "star": "f5a800", "arcade": "7a3fe0", "lofi": "7a5ac8", "caixinha": "20a8b9", "8bit": "35a84b", "festa": "ff7a1f", "mine": "f0443a"}
 	var kind: String
 	var id: String
+	var mini: Texture2D
 	func _init(k: String, i: String) -> void:
 		kind = k; id = i; custom_minimum_size = Vector2(100, 100); mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if kind == "hat":
@@ -190,7 +191,13 @@ class Badge extends Control:
 	func _draw() -> void:
 		var c := Vector2(50, 50)
 		if kind == "theme":
-			var own = Made.look("theme", id).get("sky"); var s: Array = own if own is Array and own.size() == 3 else SKY.get(id, SKY.classic); draw_circle(c, 48, Color(s[0]), true, -1, true); _cap(c, 48, .05, Color(s[1])); _cap(c, 48, .5, Color(s[2]))
+			var own = Made.look("theme", id).get("sky"); var s: Array = own if own is Array and own.size() == 3 else SKY
+			if Themes.LOOKS.has(id):   # a própria pintura, em miniatura; mini segura a textura, que o desenho não guarda
+				if mini == null: mini = load("res://assets/art/%s_mini.webp" % Themes.LOOKS[id].art)
+				var pts := PackedVector2Array(); var uvs := PackedVector2Array()
+				for k in 48: var v := Vector2.from_angle(k * TAU / 48); pts.append(c + v * 48); uvs.append(Vector2(.5, .5) + v * .5)
+				draw_polygon(pts, PackedColorArray([Color.WHITE]), uvs, mini); draw_arc(c, 47.5, 0, TAU, 60, Color(1, 1, 1, .9), 3, true); return
+			draw_circle(c, 48, Color(s[0]), true, -1, true); _cap(c, 48, .05, Color(s[1])); _cap(c, 48, .5, Color(s[2]))
 		elif kind != "hat": draw_circle(c, 48, Made.color(Made.look(kind, id).get("color", TINT.get(id, "2a7de1")), Color("2a7de1")), true, -1, true)
 		if kind != "fx": return
 		var own := Made.image("fx", id)
