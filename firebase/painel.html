@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src file: 'self'; img-src blob: data:; media-src blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com http://127.0.0.1:9199 http://127.0.0.1:8181">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' file: 'self'; style-src 'unsafe-inline'; font-src file: 'self'; img-src blob: data:; media-src blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com http://127.0.0.1:9199 http://127.0.0.1:8181">
 <title>Desmonta! Presentes</title>
 <!-- Abre direto do computador (firebase/painel.sh). A senha é digitada aqui, vai só para o login do Firebase e não fica guardada. -->
 <style>
@@ -24,6 +24,7 @@
   button:hover { filter: brightness(.96); } button:disabled { opacity: .5; cursor: default; }
   .go { background: var(--red); color: #fff; font: 400 21px Bagel, Nunito; padding: 15px 22px; box-shadow: 0 5px 0 #97201a; }
   .go:active { transform: translateY(4px); box-shadow: 0 1px 0 #97201a; }
+  dialog { border: 0; border-radius: 18px; padding: 26px; width: min(430px, 92vw); color: var(--ink); background: var(--paper); } dialog::backdrop { background: #123f4a99; } dialog form { display: grid; gap: 16px; } dialog p { margin: 0; }
   .link { background: none; padding: 4px 6px; text-decoration: underline; font-weight: 700; }
   #enter { max-width: 420px; margin: 0 auto; padding: 12vh 24px 40px; display: grid; gap: 18px; }
   #enter p { margin: 0; }
@@ -59,14 +60,21 @@
 <form id="enter">
   <h1>Desmonta! Presentes</h1>
   <p>Entre com a conta de administrador para ver os jogadores e enviar presentes.</p>
-  <label>E-mail<input id="mail" type="email" autocomplete="username" required></label>
+  <label>Usuário<input id="mail" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
   <label>Senha<input id="pass" type="password" autocomplete="current-password" required></label>
   <button class="go">Entrar</button>
   <p class="say bad" id="enterSay" role="alert"></p>
 </form>
+<dialog id="box"><form id="change" method="dialog">
+  <h2>Trocar senha</h2>
+  <label>Senha nova<input id="new1" type="password" autocomplete="new-password" required></label>
+  <label>Repita a senha nova<input id="new2" type="password" autocomplete="new-password" required></label>
+  <p class="say bad" id="keySay" role="alert"></p>
+  <div class="row"><button class="go">Trocar senha</button><button type="button" id="keyNo">Cancelar</button></div>
+</form></dialog>
 <div id="app" hidden>
   <section id="people" aria-label="Jogadores">
-    <header><h1 id="count">Jogadores</h1><button class="link" id="again">Atualizar</button></header>
+    <header><h1 id="count">Jogadores</h1><span><button class="link" id="again">Atualizar</button><button class="link" id="key">Trocar senha</button></span></header>
     <input id="find" type="search" placeholder="Procurar pelo e-mail" aria-label="Procurar pelo e-mail">
     <ul id="list"></ul>
   </section>
@@ -87,6 +95,8 @@
     </div>
   </main>
 </div>
+<!-- fora do GitHub: const USERS = { nome: "e-mail do administrador" } -->
+<script src="painel.local.js"></script>
 <script>
 const EMU = new URLSearchParams(location.search).has('emu');   // testes, contra o emulador
 const KEY = 'AIzaSyAn_DK0RYXGMRyP775Md1cLm-CJLvIsnTQ', DOCS = 'projects/desmonta-jogo/databases/(default)/documents/';
@@ -98,7 +108,7 @@ const KIND = { theme: 'Tema', hat: 'Mascote', fx: 'Efeito', song: 'Música', coi
 const $ = i => document.getElementById(i), num = n => n.toLocaleString('pt-BR');
 let token = '', refresh = '', until = 0, people = [], who = null, tab = 'coins', pack = null, asking = false, busy = false, urls = [];
 
-const WHY = { INVALID_LOGIN_CREDENTIALS: 'E-mail ou senha não conferem.', INVALID_PASSWORD: 'E-mail ou senha não conferem.', EMAIL_NOT_FOUND: 'E-mail ou senha não conferem.', PERMISSION_DENIED: 'Esta conta não é de administrador.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Muitas tentativas. Espere alguns minutos.' };
+const WHY = { INVALID_LOGIN_CREDENTIALS: 'Usuário ou senha não conferem.', INVALID_PASSWORD: 'Usuário ou senha não conferem.', EMAIL_NOT_FOUND: 'Usuário ou senha não conferem.', CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'Feche o painel, entre de novo e troque a senha logo em seguida.', WEAK_PASSWORD: 'Senha fraca. Use outra, com 14 letras ou mais.', PERMISSION_DENIED: 'Esta conta não é de administrador.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Muitas tentativas. Espere alguns minutos.' };
 async function call(url, method = 'GET', body, signed = true) {
   if (signed && Date.now() > until - 60000) keep(await call(TOKEN + '?key=' + KEY, 'POST', { grant_type: 'refresh_token', refresh_token: refresh }, false));
   let r; try { r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...(signed && { Authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) }); }
@@ -189,15 +199,26 @@ async function given() {
   } catch (e) { ul.textContent = e.message; }
 }
 
+// usuário vira o e-mail da conta; e-mail sem +admin é o de jogador, e a conta de administrador é a separada
+const NAMES = typeof USERS === 'object' ? USERS : {}; $('mail').value = Object.keys(NAMES)[0] || ''; ($('mail').value ? $('pass') : $('mail')).focus();
+function login(t) { t = t.trim(); const m = t.includes('@') ? t : NAMES[t.toLowerCase()] || ''; return m && !m.includes('+admin@') ? m.replace('@', '+admin@') : m; }
 $('enter').onsubmit = async e => {
   e.preventDefault(); const b = e.submitter || $('enter').querySelector('.go'); b.disabled = true; $('enterSay').textContent = '';
-  try { keep(await call(AUTH + 'signInWithPassword?key=' + KEY, 'POST', { email: $('mail').value.trim(), password: $('pass').value, returnSecureToken: true }, false)); await load(); $('pass').value = ''; $('enter').hidden = true; $('app').hidden = false; $('find').focus(); }
+  try { keep(await call(AUTH + 'signInWithPassword?key=' + KEY, 'POST', { email: login($('mail').value) || 'x@x.invalid', password: $('pass').value, returnSecureToken: true }, false)); await load(); $('pass').value = ''; $('enter').hidden = true; $('app').hidden = false; $('find').focus(); }
   catch (x) { $('enterSay').textContent = x.message; } b.disabled = false;
 };
 for (const k in SHOP) { const o = document.createElement('optgroup'); o.label = KIND[k]; for (const i in SHOP[k]) o.append(new Option(SHOP[k][i], k + '/' + i)); $('item').append(o); }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (busy) return; tab = b.dataset.tab; say(''); show(); });
 $('n').oninput = $('item').onchange = $('msg').oninput = () => { say(''); show(); }; $('find').oninput = list; $('send').onclick = send; $('no').onclick = () => { say(''); show(); };
 $('again').onclick = async () => { $('again').disabled = true; try { await load(); if (who) given(); } catch (e) { say(e.message, true); } $('again').disabled = false; };
+$('key').onclick = () => { $('change').reset(); $('keySay').textContent = ''; $('box').showModal(); }; $('keyNo').onclick = () => $('box').close();
+$('change').onsubmit = async e => {
+  e.preventDefault(); if ($('new1').value.length < 14) { $('keySay').textContent = 'Use 14 letras ou mais.'; return; }
+  if ($('new1').value !== $('new2').value) { $('keySay').textContent = 'As duas senhas estão diferentes.'; return; }
+  const b = $('change').querySelector('.go'); b.disabled = true;
+  try { if (Date.now() > until - 60000) await call(DB + DOCS + 'accounts?pageSize=1'); keep(await call(AUTH + 'update?key=' + KEY, 'POST', { idToken: token, password: $('new1').value, returnSecureToken: true }, false)); $('box').close(); $('key').textContent = 'Senha trocada'; setTimeout(() => $('key').textContent = 'Trocar senha', 4000); }
+  catch (x) { $('keySay').textContent = x.message; } b.disabled = false;
+};
 $('pick').onclick = () => $('file').click(); $('file').onchange = () => { if ($('file').files[0]) open($('file').files[0]); $('file').value = ''; };
 for (const t of ['dragover', 'dragleave', 'drop']) addEventListener(t, e => { e.preventDefault(); $('drop').classList.toggle('over', t === 'dragover'); if (t === 'drop' && who && !busy && e.dataTransfer.files[0]) { tab = 'made'; open(e.dataTransfer.files[0]); } });
 </script>

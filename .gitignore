@@ -9,3 +9,4 @@ build/
 __pycache__/
 presentes/
 firebase/*.log
+firebase/painel.local.js
