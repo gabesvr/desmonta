@@ -16,9 +16,9 @@
 
 | Sistema | Arquivo |
 |---|---|
-| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.6.1.apk](https://github.com/gabesvr/desmonta/releases/download/v0.6.1/Desmonta-0.6.1.apk) |
-| **Windows** 64 bits | [Desmonta-0.6.1-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.6.1/Desmonta-0.6.1-windows.zip) |
-| **Linux** 64 bits | [Desmonta-0.6.1-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.6.1/Desmonta-0.6.1-linux.tar.gz) |
+| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.6.2.apk](https://github.com/gabesvr/desmonta/releases/download/v0.6.2/Desmonta-0.6.2.apk) |
+| **Windows** 64 bits | [Desmonta-0.6.2-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.6.2/Desmonta-0.6.2-windows.zip) |
+| **Linux** 64 bits | [Desmonta-0.6.2-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.6.2/Desmonta-0.6.2-linux.tar.gz) |
 
 O jogo não está na Play Store: no Android, abra o APK e permita a instalação de fontes desconhecidas quando o celular pedir. No Windows, pode aparecer o aviso do SmartScreen, porque o programa não tem assinatura digital.
 
