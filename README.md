@@ -43,7 +43,7 @@ O jogo não está na Play Store: no Android, abra o APK e permita a instalação
 
 <img src="docs/capturas.webp" alt="Tela inicial e fases 9, 18, 28 e 40">
 
-<img src="docs/novidades.webp" alt="Fases 87, 92, 97, 116 e 130, com cadeado, tapete, caixote e casca tripla">
+<img src="docs/novidades.webp" alt="Fases 87, 92, 97, 116 e 130, com cadeado, tapete, caixote e uma fase xadrez">
 
 <img src="docs/loja.webp" alt="Loja com temas, esculturas e efeitos, e fases dentro das pinturas de Van Gogh e Hokusai">
 
