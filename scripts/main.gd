@@ -1,11 +1,11 @@
 extends Node3D
 ## Fluxo do jogo: início, fases, partida, vitória e dicas.
-const PRICE := {"freeze": 100, "hammer": 150, "magnet": 250}
+const PRICE := {"freeze": 100, "hammer": 150, "magnet": 250, "hint": 500}
 const HELP_AFTER := 45.0      # segundos sem sair nenhuma peça até a primeira dica
 const HELP_MORE := 15.0       # depois, até mostrar o caminho
 const STAR_OFF := Color(.35, .6, .6, .28)
 const STAR := [0.6, 0.85]     # fração do tempo da fase para 3 e para 2 estrelas
-const NAMES := {"freeze": "Congelar", "hammer": "Martelo", "magnet": "Ímã"}
+const NAMES := {"freeze": "Congelar", "hammer": "Martelo", "magnet": "Ímã", "hint": "Dica"}
 const TIPS := {1: "Arraste a peça até a porta da mesma cor", 6: "A seta mostra para onde a peça desliza", 8: "Peças só saem se couberem na porta", 10: "Fase xadrez: comece perto das portas",
 	11: "O gelo quebra quando outras peças saem", 16: "Pinos de outra cor: a peça tem duas camadas", 21: "Porta trancada: tire outras peças para abrir",
 	41: "Pode sair: a fase continua de onde parou", 81: "O cadeado abre quando a peça com a chave sai", 92: "No tapete só passa peça da mesma cor",
@@ -46,6 +46,8 @@ var stuck := 0.0              # segundos desde a última peça que saiu
 var help_at := HELP_AFTER
 var help_stage := 0           # 0 nada, 1 mostrou a peça, 2 mostrou o caminho
 var plan: Array = []          # arrastes até a próxima saída
+var wants := false            # pediu a dica pelo botão; só paga quando ela aparece
+var guided := false           # dica paga: mostra cada arraste até a próxima peça sair
 var solver: Solver
 var threads: Array = []       # buscas ainda rodando
 var aid: Array = []           # o que a dica pôs na tela
@@ -177,7 +179,7 @@ func _run(level_n: int) -> Dictionary:
 	return r if r and r.key == Logic.key(levels[level_n - 1]) else {}
 
 func _drop_board() -> void:
-	_keep(); _unhelp(); plan = []; if solver: solver.stop = true; solver = null
+	_keep(); _unhelp(); plan = []; wants = false; guided = false; if solver: solver.stop = true; solver = null
 	running = false; mode = ""; frost = 0
 	if board: board.queue_free(); board = null
 	_drop_toys()
@@ -334,10 +336,10 @@ func game(level_n: int, fresh := false) -> void:
 			else: cols.append(Pal.BLOCK[b.c])
 		if have < board.total: jar.prefill(cols if cols else [Pal.BLOCK[board.lg.blocks[0].c]], 1.0 - float(have) / board.total)
 	hint = PanelContainer.new(); hint.add_theme_stylebox_override("panel", UI.box(Pal.INK, 30, 0, Vector2(32, 14))); hint.mouse_filter = Control.MOUSE_FILTER_IGNORE; hint_l = UI.label("", 38, Color.WHITE, UI.body); hint.add_child(hint_l); hint.visible = false; screen.add_child(hint)
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 34); boosters.clear()
-	for k in ["freeze", "hammer", "magnet"]: row.add_child(_booster(k))
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 30); boosters.clear()
+	for k in PRICE: row.add_child(_booster(k))
 	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -52 - safe_bot)); UI.pop_in(row, .35); _put(UI.coins(), Control.PRESET_TOP_LEFT, Vector2(36, 184 + safe_top)).name = "Coins"
-	board.touched.connect(func(): started = true; _unhelp(); help_at = maxf(stuck + (8.0 if help_stage == 2 else HELP_MORE), HELP_AFTER))
+	board.touched.connect(func(): started = true; _unhelp(); help_at = stuck + 1.5 if wants or guided else maxf(stuck + (8.0 if help_stage == 2 else HELP_MORE), HELP_AFTER))
 	board.bump.connect(func(a): shake = maxf(shake, a)); board.combo.connect(_combo)
 	board.scored.connect(func(p, c, cells): _unstick(); jar.send(cam.unproject_position(p), c, float(cells) / board.total))
 	board.cleared.connect(win); board.picked.connect(_use_on); board.changed.connect(func(): _follow(); _keep())
@@ -388,11 +390,14 @@ func _helped(s: Solver, out: Array, th: Thread) -> void:
 	th.wait_to_finish(); threads.erase(th)
 	if s != solver: return   # o tabuleiro mudou enquanto procurava
 	solver = null
-	if out.is_empty(): help_at = stuck + HELP_MORE; return
+	if out.is_empty():
+		if wants: wants = false; _hint("Daqui não achei saída. Tente recomeçar", true)
+		help_at = stuck + HELP_MORE; return
 	plan = out
 	if board and board.live and not pop and mode == "" and board.held < 0: _show_help()
 
 func _show_help() -> void:
+	if wants: wants = false; guided = true; help_stage = 1; started = true; _pay("hint"); Sfx.play("coin")
 	_unhelp(); help_stage = mini(help_stage + 1, 2); var m: Array = plan[0]; var i := int(m[0]); var b: Dictionary = board.lg.blocks[i]; var v: Dictionary = board.views[i]
 	var t := create_tween().set_loops(); aid.append(t)
 	var pulse := func(g: float): v.mat.set_shader_parameter("glow", g); v.mat.set_shader_parameter("flash", g * .5)
@@ -426,12 +431,12 @@ func _follow() -> void:
 	if solver: solver.stop = true; solver = null
 	if plan.is_empty(): return
 	var m: Array = plan[0]; var b: Dictionary = board.lg.blocks[int(m[0])]
-	if int(m[3]) < 0 and b.alive and b.x == int(m[1]) and b.y == int(m[2]): plan.pop_front(); help_at = stuck + 2.0
+	if int(m[3]) < 0 and b.alive and b.x == int(m[1]) and b.y == int(m[2]): plan.pop_front(); help_at = stuck + (.4 if guided else 2.0)
 	else: plan = []
 
 ## Saiu alguma coisa: não está mais preso.
 func _unstick() -> void:
-	_unhelp(); plan = []; stuck = 0; help_at = HELP_AFTER; help_stage = 0
+	_unhelp(); plan = []; wants = false; guided = false; stuck = 0; help_at = HELP_AFTER; help_stage = 0
 
 func _booster(k: String) -> Button:
 	var b := UI.button("", Pal.PAPER, func(): _boost(k), "", 40, Vector2(196, 196), 48); var im := UI.image(k, 138); _put(im, Control.PRESET_CENTER, Vector2(0, -14), b)
@@ -439,8 +444,8 @@ func _booster(k: String) -> Button:
 	boosters[k] = {"btn": b, "tag": tag, "img": im}; _tag(k); return b
 
 func _tag(k: String) -> void:
-	var c: int = Save.boosters[k]; var t: PanelContainer = boosters[k].tag; var h := t.get_child(0); h.get_child(0).visible = c == 0; h.get_child(1).text = str(c) if c else str(PRICE[k])
-	t.add_theme_stylebox_override("panel", UI.box(Pal.INK if c else Color("9a640c"), 26, 0, Vector2(18, 0))); t.reset_size(); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE); t.offset_top += 14; t.offset_bottom += 14
+	var c: int = Save.boosters.get(k, 0); var t: PanelContainer = boosters[k].tag; var h := t.get_child(0); h.get_child(0).visible = c == 0; h.get_child(1).text = str(c) if c else str(PRICE[k])
+	t.add_theme_stylebox_override("panel", UI.box(Pal.INK if c else Color("9a640c"), 26, 0, Vector2(18, 0))); t.set_anchors_preset(Control.PRESET_CENTER_BOTTOM); t.grow_horizontal = Control.GROW_DIRECTION_BOTH; t.grow_vertical = Control.GROW_DIRECTION_BEGIN; t.offset_left = 0; t.offset_right = 0; t.offset_top = 14; t.offset_bottom = 14
 
 func _coins(d: int) -> void:
 	Save.coins += d
@@ -454,7 +459,9 @@ func _boost(k: String) -> void:
 	if mode != "": var same := mode == k; _mode(""); if same: return
 	if k == "freeze" and limit <= 0: _hint("Esta fase não tem relógio", true); return
 	if k == "freeze" and _stars() == 1: _hint("O tempo já não muda as estrelas", true); return
-	if Save.boosters[k] == 0 and Save.coins < PRICE[k]: Sfx.play("locked"); _hint("Faltam %d moedas" % (PRICE[k] - Save.coins), true); return
+	if k == "hint" and (wants or guided or help_stage == 2 and plan): help_at = stuck; return   # já está ajudando: mostra de novo, sem cobrar
+	if Save.boosters.get(k, 0) == 0 and Save.coins < PRICE[k]: Sfx.play("locked"); _hint("Faltam %d moedas" % (PRICE[k] - Save.coins), true); return
+	if k == "hint": wants = true; help_at = stuck; _hint("Procurando a saída...", true); return
 	if k == "freeze": _pay(k); frost += 10; started = true; Sfx.play("freeze"); _clock(); return
 	_mode(k)
 
@@ -464,7 +471,7 @@ func _mode(k: String) -> void:
 	else: _hint("Toque na peça que vai quebrar" if k == "hammer" else "Toque numa peça para puxar toda a cor", false)
 
 func _pay(k: String) -> void:
-	if Save.boosters[k] > 0: Save.boosters[k] -= 1; Save.store()
+	if Save.boosters.get(k, 0) > 0: Save.boosters[k] -= 1; Save.store()
 	else: _coins(-PRICE[k])
 	_tag(k)
 

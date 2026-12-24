@@ -102,6 +102,14 @@ func run(w: String) -> void:
 			var steps := 0
 			while m.plan and steps < 9 and m.help_stage > 0:
 				steps += 1; var mv: Array = m.plan[0]; var full: Array = m.levels[44].sol; m.levels[44].sol = [mv, mv]; await play(45, 0, 1); m.levels[44].sol = full; print("DICA passo %d %s etapa=%d plano=%d mao=%s" % [steps, mv, m.help_stage, m.plan.size(), m.hand != null]); await wait(3.2); await shot("hint_s%d" % steps)
+		"buyhint":   # botão de dica: sem moedas, compra, passos seguintes sem cobrar, dica acabada
+			Save.coins = 300; m.game(45); await wait(3); m._boost("hint"); await wait(.4); print("SEM MOEDA moedas=%d pediu=%s" % [Save.coins, m.wants]); await shot("buyhint0")
+			Save.coins = 1200; m._boost("hint"); m._boost("hint"); await wait(2.5); print("COMPROU moedas=%d guiando=%s mao=%s" % [Save.coins, m.guided, m.hand != null]); await shot("buyhint1")
+			m._boost("hint"); await wait(1.0); print("DE NOVO moedas=%d mao=%s" % [Save.coins, m.hand != null])
+			var steps := 0; var alive: int = m.board.lg.alive
+			while m.board.lg.alive == alive and steps < 9:
+				steps += 1; var mv: Array = m.plan[0]; var full: Array = m.levels[44].sol; m.levels[44].sol = [mv, mv]; await play(45, 0, 1); m.levels[44].sol = full; await wait(1.4); print("PASSO %d moedas=%d vivas=%d guiando=%s mao=%s" % [steps, Save.coins, m.board.lg.alive, m.guided, m.hand != null])
+			await shot("buyhint2"); m._boost("hint"); await wait(2.0); print("SEGUNDA moedas=%d" % Save.coins)
 		"tools":
 			m.game(15); await wait(2.3); m._boost("freeze"); await wait(.6); await shot("freeze"); m._boost("hammer"); await wait(.5); await shot("hammer0"); m.board.press(Vector2(m.board.lg.blocks[0].x, m.board.lg.blocks[0].y) + Vector2(m.board.lg.blocks[0].s[0]) + Vector2(.5, .5)); await wait(.47); await shot("hammer1"); await wait(1)
 			for i in m.board.lg.blocks.size():

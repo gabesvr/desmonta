@@ -31,7 +31,7 @@ O jogo não está na Play Store: no Android, abra o APK e permita a instalação
 - **Gelo**, que só quebra quando outras peças saem
 - **Peças de duas camadas**, **portas trancadas** e peças que só andam em uma direção
 - **Chave e cadeado**, **tapete colorido**, **caixote** e **casca tripla** a partir da fase 81, onde o jogo fica difícil de verdade
-- **Congelar, Martelo e Ímã** para quando apertar
+- **Congelar, Martelo, Ímã e Dica** para quando apertar
 - Combos, moedas, estrelas e um pote que enche com os caquinhos
 - **Loja** com as moedas que você ganha jogando: 5 temas com pinturas de Van Gogh e Hokusai que se mexem, 5 esculturas para a tela inicial, 4 kits de efeito e 4 músicas de vitória, tudo só visual e sonoro
 - **Minha música**: escolha um trecho de uma música sua para tocar na vitória; o arquivo não sai do aparelho
