@@ -10,11 +10,11 @@ for i, l in lista:
     if i % n != i0 or ('--novos' in sys.argv and os.path.exists(f'{root}/assets/models/trays/{i+1}.glb')): continue
     clear(); W, H = l['w'], l['h']; cells = [(x, y) for y in range(H) for x in range(W) if l['cells'][y][x] == '.']
     hole = any(l["cells"][y][x] == "#" and 0 < x < W-1 and 0 < y < H-1 and all(l["cells"][y+b][x+a] is not None for a, b in ((0, 1), (1, 0))) for y in range(H) for x in range(W))
-    outer = obj_from_bm(slab(cells, -.36, -.35, .40, .09 if hole else .30, .05 if hole else .09, 6, W/2, H/2, True), 'outer')
+    outer = obj_from_bm(slab(cells, -.36, -.35, .40, .06 if hole else .10, .04 if hole else .05, 4, W/2, H/2, True), 'outer')
     def sub(o):
         m = outer.modifiers.new('b', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.object = o
         bpy.context.view_layer.objects.active = outer; outer.select_set(True); bpy.ops.object.modifier_apply(modifier='b'); bpy.data.objects.remove(o)
-    sub(obj_from_bm(slab(cells, -.03, 0, 2, .12, 0, 4, W/2, H/2, True), 'in'))
+    sub(obj_from_bm(slab(cells, -.03, 0, 2, .05, 0, 3, W/2, H/2, True), 'in'))
     for g in l['gates']:
         bm = bmesh.new(); a, b, ln, s = g['a'], g['a']+g['len'], g['line'], g['side']
         if s == 0: r = (a, b, ln-.6, ln+.2)

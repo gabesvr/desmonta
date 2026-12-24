@@ -10,7 +10,7 @@ Desenvolvido por **Gabriel Vieira**.
 - Demais efeitos: sintetizados em `tools/sfx.cpp`
 - Sons dos kits e músicas de vitória (Lofi, Caixinha, 8-bit e Festa): feitos para o jogo em `tools/kits.cpp`
 
-Fontes Bagel Fat One e Nunito: SIL Open Font License. Engine: Godot (MIT). Modelos: Blender.
+Fontes Outfit, Bagel Fat One e Nunito: SIL Open Font License. Engine: Godot (MIT). Modelos: Blender.
 
 ## Pinturas dos temas
 

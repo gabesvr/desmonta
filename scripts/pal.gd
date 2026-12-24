@@ -1,8 +1,9 @@
 class_name Pal
-const BLOCK := [Color("f0443a"), Color("ff8a1f"), Color("ffc81e"), Color("35b84b"), Color("2a7de1"), Color("8a4de0"), Color("ff6fae"), Color("20b8c9"), Color("f6f3ec"), Color("323a45")]
-const INK := Color("123f4a")
-const DEEP := Color("0c2f39")
-const AQUA := Color("8fd9cb")
-const PAPER := Color("fbfffd")
-const RED := Color("f0443a")
-const SUN := Color("ffc81e")
+## Pigmentos das peças: óxido, terracota, ocre, verde, cobalto, ameixa, rosa antigo, água, osso e grafite.
+const BLOCK := [Color("b5341f"), Color("dc7434"), Color("e6b22e"), Color("2f7d57"), Color("2560ad"), Color("6a4490"), Color("d9869a"), Color("4aa3ad"), Color("ece3cf"), Color("2b3840")]
+const INK := Color("1d2b30")
+const DEEP := Color("172226")
+const AQUA := Color("d3dbd6")
+const PAPER := Color("fbf6ea")
+const RED := Color("a43a22")
+const SUN := Color("d8961f")

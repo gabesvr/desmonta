@@ -12,6 +12,7 @@ const TIPS := {1: "Arraste a peça até a porta da mesma cor", 6: "A seta mostra
 	89: "O caixote quebra quando outras peças saem", 94: "Três cores: a peça sai por três portas, uma de cada vez"}
 var levels: Array
 var cam: Camera3D
+var arcade: Node3D             # arcos em volta do tabuleiro, só no visual padrão
 var ui: Control
 var screen: Control            # tela atual
 var pop: Control               # janela por cima
@@ -20,7 +21,7 @@ var table: MeshInstance3D
 var sky_mat: ShaderMaterial
 var petals: Petals
 var mascot: TextureRect
-var toys: Node3D               # peças caindo no fundo da tela inicial
+var toys: House                # a escultura da tela inicial
 var n := 1
 var spent := 0.0              # segundos gastos na fase
 var limit := 0.0
@@ -76,7 +77,7 @@ func _ready() -> void:
 	Cloud.changed.connect(_synced); home()
 
 ## Cenário: o céu nas telas de menu e um tema de mesa a cada dez fases.
-const THEMES := [["8cd9c9", "66bfb5"], ["ffc6d6", "f59dba"], ["cbbcf7", "a791e6"], ["97a4ee", "6f7bd4"], ["ffd7a6", "f5ad78"], ["f7b3c2", "d987b4"], ["bfe3a0", "8fc685"], ["c6d6e2", "9db6c8"]]
+const THEMES := [["c3cdca", "a3b1b0"], ["d6cbbb", "b9aa96"], ["b9c8d2", "95a9b6"], ["d3c0b6", "b59d91"], ["c0cbb9", "9dac96"], ["cfc6cf", "aca1ae"], ["d9cfae", "bcae88"], ["c6cacd", "a2a9ae"]]
 func _scenery(level_n: int) -> void:
 	if level_n == 0: table.material_override = sky_mat; table.position.y = -9
 	else:
@@ -84,6 +85,23 @@ func _scenery(level_n: int) -> void:
 		m.set_shader_parameter("a", Color(c[0])); m.set_shader_parameter("b", Color(c[1])); table.material_override = m; table.position.y = -.36
 	petals.visible = level_n <= 0 or (level_n - 1) / 10 % 4 == 1; Music.rainy(level_n > 0 and (level_n - 1) / 10 % 4 == 3)
 	Themes.scenery(self, level_n)
+	var art := not Themes.look(Shop.now("theme")).is_empty()
+	if toys: toys.paint(table.material_override if art else null)
+	if not art: petals.visible = false
+	_arcade(level_n > 0 and not art)
+
+## Arcos de gesso em volta do tabuleiro, no tamanho dele.
+func _arcade(on: bool) -> void:
+	if arcade: arcade.queue_free(); arcade = null
+	if not on: return
+	arcade = Node3D.new(); add_child(arcade); var s: Node3D = (load("res://assets/models/cenario/fase.glb") as PackedScene).instantiate(); var m := ShaderMaterial.new(); m.shader = load("res://shaders/gesso.gdshader")
+	for n in s.find_children("*", "MeshInstance3D", true, false): var o := MeshInstance3D.new(); o.mesh = n.mesh; o.name = n.name; o.material_override = m; arcade.add_child(o)
+	s.free(); _frame_arcade()
+
+func _frame_arcade() -> void:
+	if not arcade or not board or not board.lg: return
+	var w: float = board.lg.w; var h: float = board.lg.h; var k := (w + 1.4) / 7.6
+	arcade.get_node("Arcos").scale = Vector3.ONE * k; arcade.get_node("Arcos").position = Vector3(0, -.36, -h * .5 - 1.75 - .4 * k); arcade.get_node("Volumes").scale = Vector3.ONE * k; arcade.get_node("Volumes").position = Vector3(0, -.36, h * .5 + 1.9)
 
 func _notification(w: int) -> void:
 	if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST]: _keep()
@@ -100,8 +118,8 @@ func _notification(w: int) -> void:
 
 func _world() -> void:
 	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_COLOR; e.background_color = Pal.AQUA
-	var sky := Sky.new(); var pm := ProceduralSkyMaterial.new(); pm.sky_top_color = Color("ffffff"); pm.sky_horizon_color = Color("bfe9e6"); pm.ground_bottom_color = Color("5aa7a0"); pm.ground_horizon_color = Color("bfe9e6"); pm.sun_angle_max = 25; sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128
-	e.sky = sky; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("e4f4ff"); e.ambient_light_energy = .42; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; we.environment = e; add_child(we)
+	var sky := Sky.new(); var pm := ProceduralSkyMaterial.new(); pm.sky_top_color = Color("ffffff"); pm.sky_horizon_color = Color("d3dbd6"); pm.ground_bottom_color = Color("a3b1b0"); pm.ground_horizon_color = Color("d3dbd6"); pm.sun_angle_max = 25; sky.sky_material = pm; sky.radiance_size = Sky.RADIANCE_SIZE_128
+	e.sky = sky; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("dfe8ec"); e.ambient_light_energy = .42; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; we.environment = e; add_child(we)
 	var s := DirectionalLight3D.new(); s.rotation_degrees = Vector3(-58, -38, 0); s.light_energy = .92; s.light_color = Color("fff6e6"); s.shadow_enabled = true; s.shadow_blur = 1.6; s.shadow_opacity = .62; s.directional_shadow_max_distance = 70; s.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL; add_child(s)
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility": s.light_energy = .60; e.ambient_light_energy = .30   # sem Vulkan a luz soma em sRGB e estoura
 	cam = Camera3D.new(); cam.fov = 26; cam.rotation_degrees.x = -68; add_child(cam)
@@ -123,10 +141,6 @@ func _frame_in(b3: Board, area: Rect2) -> void:
 
 func _process(dt: float) -> void:
 	if shake > 0: shake = maxf(0, shake - dt * 1.1); cam.position = cam_base + cam.basis * Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake * .35
-	if toys:
-		for t in toys.get_children():
-			t.position.z += t.get_meta("v") * dt; t.rotation += t.get_meta("w") * dt
-			if t.position.z > 9.5: t.position.z = -9.5
 	frost = maxf(0, frost - (dt if running and not pop else 0.0)); var k: float = frost_r.material.get_shader_parameter("k") if frost_r.material.get_shader_parameter("k") != null else 0.0
 	frost_r.material.set_shader_parameter("k", move_toward(k, 1.0 if frost > 0 else 0.0, dt * 3))
 	if running and started and not pop and limit > 0 and frost <= 0 and not ended:
@@ -167,7 +181,7 @@ func _drop_board() -> void:
 	_keep(); _unhelp(); plan = []; if solver: solver.stop = true; solver = null
 	running = false; mode = ""; frost = 0
 	if board: board.queue_free(); board = null
-	if toys: toys.queue_free(); toys = null
+	if toys: toys.queue_free(); toys = null; cam.make_current()
 
 func _put(c: Control, preset: int, pos: Vector2, parent: Control = null) -> Control:
 	(parent if parent else screen).add_child(c); c.set_anchors_preset(preset); var m := c.get_combined_minimum_size().max(c.custom_minimum_size)
@@ -180,22 +194,24 @@ func home() -> void:
 	if Cloud.gate(): enter(); return
 	_drop_board(); shown = _progress(); _screen("Home"); _toys(); _scenery(0); Music.muffle(false)
 	_put(UI.coins(), Control.PRESET_TOP_RIGHT, Vector2(-36, 44 + safe_top))
-	var logo := UI.image("logo", 0); logo.custom_minimum_size = Vector2(1000, 330); _put(logo, Control.PRESET_CENTER_TOP, Vector2(0, 190 + safe_top)); UI.pop_in(logo, .05); _mascot(); _radio()
+	var logo := UI.label("desmonta", 208, UI.ink()); if Themes.LOOKS.has(Shop.now("theme")): logo.add_theme_constant_override("outline_size", 22); logo.add_theme_color_override("font_outline_color", Color(Pal.INK, .75))
+	_put(logo, Control.PRESET_TOP_LEFT, Vector2(66, 120 + safe_top)); _sculpture(); _radio()
 	var lvl := mini(Save.level, levels.size())
 	if Save.last > 0 and Save.last <= levels.size() and _run(Save.last): lvl = Save.last
 	var half := not _run(lvl).is_empty()
-	var play := UI.button(("Continuar fase %d" if half else "Jogar fase %d") % lvl, Pal.RED, func(): game(lvl), "play", 68, Vector2(640, 176), 54); _put(play, Control.PRESET_CENTER_BOTTOM, Vector2(0, -400 - safe_bot)); UI.pop_in(play, .2)
+	var play := UI.button(("Continuar fase %d" if half else "Jogar fase %d") % lvl, Pal.RED, func(): game(lvl), "play", 74, Vector2(936, 208), 54); play.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT; play.alignment = HORIZONTAL_ALIGNMENT_LEFT; for k in ["normal", "hover", "pressed", "hover_pressed"]: play.get_theme_stylebox(k).content_margin_left = 60; play.get_theme_stylebox(k).content_margin_right = 52
+	_put(play, Control.PRESET_CENTER_BOTTOM, Vector2(0, -412 - safe_bot)); UI.pop_in(play, .2)
 	play.resized.connect(func(): play.pivot_offset = play.size / 2)
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); var wide := Vector2(300, 124)
-	for b in [UI.button("Fases", Pal.PAPER, select, "grid", 42, wide), UI.button("Loja", Pal.PAPER, shop, "shop", 42, wide), UI.button("Opções", Pal.PAPER, options, "options", 42, wide)]: b.add_theme_constant_override("icon_max_width", 54); b.add_theme_constant_override("h_separation", 12); row.add_child(b)
-	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -225 - safe_bot)); UI.pop_in(row, .3)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 22); var wide := Vector2(297, 196)
+	for b in [UI.button("Fases", Pal.PAPER, select, "grid", 42, wide), UI.button("Loja", Pal.PAPER, shop, "shop", 42, wide), UI.button("Opções", Pal.PAPER, options, "options", 42, wide)]: b.add_theme_constant_override("icon_max_width", 64); b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.add_theme_font_override("font", UI.body); row.add_child(b)
+	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -192 - safe_bot)); UI.pop_in(row, .3)
 	var by := Button.new(); by.flat = true; by.focus_mode = Control.FOCUS_NONE; by.text = "Desenvolvido por Gabriel Vieira"; by.add_theme_font_override("font", UI.body); by.add_theme_font_size_override("font_size", 38)
-	for k in ["font_color", "font_hover_color", "font_pressed_color"]: by.add_theme_color_override(k, Color("fff3dc") if Themes.LOOKS.has(Shop.now("theme")) else Color("5a3a78"))
-	if Themes.LOOKS.has(Shop.now("theme")): by.add_theme_constant_override("outline_size", 14); by.add_theme_color_override("font_outline_color", Color("23203a"))
-	by.custom_minimum_size = Vector2(700, 76); by.pressed.connect(credits); _put(by, Control.PRESET_CENTER_BOTTOM, Vector2(0, -104 - safe_bot))
+	for k in ["font_color", "font_hover_color", "font_pressed_color"]: by.add_theme_color_override(k, Color("fff3dc") if Themes.LOOKS.has(Shop.now("theme")) else Pal.INK)
+	if Themes.LOOKS.has(Shop.now("theme")): by.add_theme_constant_override("outline_size", 14); by.add_theme_color_override("font_outline_color", Pal.INK)
+	by.custom_minimum_size = Vector2(700, 76); by.pressed.connect(credits); _put(by, Control.PRESET_CENTER_BOTTOM, Vector2(0, -88 - safe_bot))
 	var vl := UI.label("Versão " + Update.current, 32, by.get_theme_color("font_color"), UI.body)
-	if Themes.LOOKS.has(Shop.now("theme")): vl.add_theme_constant_override("outline_size", 14); vl.add_theme_color_override("font_outline_color", Color("23203a"))
-	_put(vl, Control.PRESET_CENTER_BOTTOM, Vector2(0, -68 - safe_bot))
+	if Themes.LOOKS.has(Shop.now("theme")): vl.add_theme_constant_override("outline_size", 14); vl.add_theme_color_override("font_outline_color", Pal.INK)
+	_put(vl, Control.PRESET_CENTER_BOTTOM, Vector2(0, -52 - safe_bot))
 	Update.check(self); news()
 
 # ---------------- conta ----------------
@@ -227,21 +243,15 @@ func _synced() -> void:
 	for c in screen.get_children(): if c is ShopScreen: c.refresh()
 	if board and screen.name == "Partida": for k in boosters: _tag(k)
 
-func _mascot() -> void:
-	mascot = UI.mascot(Shop.now("hat")); mascot.mouse_filter = Control.MOUSE_FILTER_STOP; _put(mascot, Control.PRESET_CENTER, Vector2(0, -10)); UI.pop_in(mascot, .12); var m := mascot
-	await get_tree().create_timer(.65).timeout
-	if not is_instance_valid(m): return
-	m.pivot_offset = Vector2(320, 500); var y := m.position.y; var t := m.create_tween().set_loops()
-	t.tween_property(m, "position:y", y - 26, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT); t.parallel().tween_property(m, "rotation", .035, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_property(m, "position:y", y, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT); t.parallel().tween_property(m, "rotation", -.035, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	m.gui_input.connect(func(e: InputEvent):
-		if e is InputEventMouseButton and e.pressed:
-			Sfx.note(); Sfx.play("crumb%d" % randi_range(1, 5)); Save.buzz(12); m.scale = Vector2(1.12, .84); m.create_tween().tween_property(m, "scale", Vector2.ONE, .7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT))
+## Área de toque sobre a escultura: tocar desmonta na hora.
+func _sculpture() -> void:
+	var b := Button.new(); b.flat = true; b.focus_mode = Control.FOCUS_NONE; b.custom_minimum_size = Vector2(900, 1000); for k in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+	_put(b, Control.PRESET_CENTER, Vector2(0, 40)); b.pressed.connect(func(): toys.burst(); Sfx.play("pick"); Save.buzz(12))
 
 ## Faixa que está tocando; tocar nela pula para a próxima.
 func _radio() -> void:
 	var b := Button.new(); b.focus_mode = Control.FOCUS_NONE; b.icon = load("res://assets/icons/music.svg"); b.add_theme_constant_override("icon_max_width", 40); b.add_theme_font_override("font", UI.body); b.add_theme_font_size_override("font_size", 34)
-	for k in ["font_color", "font_hover_color", "font_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]: b.add_theme_color_override(k, Color("4b3570"))
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]: b.add_theme_color_override(k, Pal.INK)
 	for k in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(k, UI.box(Color(1, 1, 1, .72), 34, 0, Vector2(22, 9)))
 	b.text = Music.title; b.pressed.connect(func(): Sfx.play("button"); Music.skip()); _put(b, Control.PRESET_TOP_LEFT, Vector2(36, 44 + safe_top)); b.visible = Save.music
 	var f := func(t: String): if is_instance_valid(b): b.text = t; b.reset_size()
@@ -252,19 +262,19 @@ func options() -> void:
 	var v := _popup(); pop.set_meta("options", true); v.add_child(UI.label("Opções", 88))
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 28); v.add_child(h)
 	for t in [["Música", "music", "music", "nomusic"], ["Sons", "sound", "sound", "mute"], ["Vibração", "haptics", "buzz", "nobuzz"]]:
-		var c := VBoxContainer.new(); c.add_theme_constant_override("separation", 14); var b := _toggle(t[1], t[2], t[3], Pal.AQUA); b.custom_minimum_size = Vector2(208, 132); c.add_child(b); c.add_child(UI.label(t[0], 36, Color("4f747b"), UI.body)); h.add_child(c)
+		var c := VBoxContainer.new(); c.add_theme_constant_override("separation", 14); var b := _toggle(t[1], t[2], t[3], Pal.AQUA); b.custom_minimum_size = Vector2(208, 132); c.add_child(b); c.add_child(UI.label(t[0], 36, Color("5b686b"), UI.body)); h.add_child(c)
 	if Cloud.on: v.add_child(UI.button("Conta", Pal.AQUA, func(): _close(); account(), "user", 50, Vector2(0, 136)))
 	var up := UI.button(Update.label(), Pal.AQUA, func(): Update.ask(self), "", 46, Vector2(0, 136)); Update.told.connect(up.set_text); v.add_child(up)
-	v.add_child(UI.label("Versão " + Update.current, 34, Color("6b8f96"), UI.body)); v.add_child(UI.button("Fechar", Pal.RED, _close, "", 50, Vector2(0, 136)))
+	v.add_child(UI.label("Versão " + Update.current, 34, Color("5b686b"), UI.body)); v.add_child(UI.button("Fechar", Pal.RED, _close, "", 50, Vector2(0, 136)))
 
 func credits() -> void:
 	Sfx.play("button"); var v := _popup(); v.add_theme_constant_override("separation", 14); v.add_child(UI.label("Créditos", 88))
 	for c in [["Desenvolvido por", "Gabriel Vieira"], ["Música lofi", "HoliznaCC0"], ["Pinturas", "Van Gogh e Hokusai"], ["Sons", "zq, Kenney e OpenGameArt"], ["Feito com", "Godot e Blender"]]:
-		var g := Control.new(); g.custom_minimum_size.y = 8; v.add_child(g); v.add_child(UI.label(c[0], 34, Color("6b8f96"), UI.body)); v.add_child(UI.label(c[1], 64 if c[1] == "Gabriel Vieira" else 46, Pal.RED if c[1] == "Gabriel Vieira" else Pal.INK))
+		var g := Control.new(); g.custom_minimum_size.y = 8; v.add_child(g); v.add_child(UI.label(c[0], 34, Color("5b686b"), UI.body)); v.add_child(UI.label(c[1], 64 if c[1] == "Gabriel Vieira" else 46, Pal.RED if c[1] == "Gabriel Vieira" else Pal.INK))
 	var s := Control.new(); s.custom_minimum_size.y = 20; v.add_child(s); v.add_child(UI.button("Fechar", Pal.AQUA, _close, "", 50, Vector2(0, 136)))
 
 func shop() -> void:
-	_drop_board(); _screen("Shop"); _toys(); _scenery(0); toys.visible = false; Music.muffle(false); screen.add_child(ShopScreen.new(self))
+	_drop_board(); _screen("Shop"); cam_base = cam.basis.z * 30; cam.position = cam_base; _scenery(0); Music.muffle(false); screen.add_child(ShopScreen.new(self))
 
 ## Escolhe o arquivo da "Minha música" e já deixa em uso. Fica aqui porque a loja pode ter sido fechada antes da resposta.
 func pick_song() -> void:
@@ -278,22 +288,18 @@ func _toggle(key: String, on: String, off: String, col := Pal.PAPER) -> Button:
 	return b
 
 func _toys() -> void:
-	toys = Node3D.new(); add_child(toys); cam_base = cam.basis.z * 30; cam.position = cam_base
-	var shapes := [[Vector2i(0, 0)], [Vector2i(0, 0), Vector2i(1, 0)], [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1)], [Vector2i(0, 0), Vector2i(0, 1)]]
-	for i in 13:
-		var m := MeshInstance3D.new(); m.mesh = Board.block_mesh(shapes[i % 4]); m.material_override = Board.brick_mat(Pal.BLOCK[i % 8], Pal.BLOCK[i % 8], true); toys.add_child(m)
-		m.position = Vector3((1 if i % 2 else -1) * randf_range(1.9, 3.9), randf_range(-7, -3), -9.5 + i * 1.46); m.rotation = Vector3(randf(), randf(), randf()) * TAU; m.scale = Vector3.ONE * randf_range(.6, .95)
-		m.set_meta("v", randf_range(.8, 1.7)); m.set_meta("w", Vector3(randf_range(-.7, .7), randf_range(-.7, .7), randf_range(-.7, .7)))
+	cam_base = cam.basis.z * 30; cam.position = cam_base
+	toys = House.new(); add_child(toys)
 
 func select() -> void:
-	_drop_board(); _screen("Fases"); _toys(); _scenery(0); toys.visible = false
-	_put(UI.button("", Pal.PAPER, home, "back"), Control.PRESET_TOP_LEFT, Vector2(36, 40 + safe_top)); _put(UI.label("Fases", 84, Color.WHITE), Control.PRESET_CENTER_TOP, Vector2(0, 50 + safe_top)); _put(UI.coins(), Control.PRESET_TOP_RIGHT, Vector2(-36, 62 + safe_top))
+	_drop_board(); _screen("Fases"); cam_base = cam.basis.z * 30; cam.position = cam_base; _scenery(0)
+	_put(UI.button("", Pal.PAPER, home, "back"), Control.PRESET_TOP_LEFT, Vector2(36, 40 + safe_top)); _put(UI.label("Fases", 84, UI.ink()), Control.PRESET_CENTER_TOP, Vector2(0, 50 + safe_top)); _put(UI.coins(), Control.PRESET_TOP_RIGHT, Vector2(-36, 62 + safe_top))
 	var sc := ScrollContainer.new(); sc.set_anchors_preset(Control.PRESET_FULL_RECT); sc.offset_top = 210 + safe_top; sc.offset_left = 50; sc.offset_right = -50; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; screen.add_child(sc)
 	var gr := GridContainer.new(); gr.columns = 4; gr.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER; gr.add_theme_constant_override("h_separation", 26); gr.add_theme_constant_override("v_separation", 26); sc.add_child(gr)
 	for i in range(1, levels.size() + 1):
-		var open := i <= Save.level; var hd := int(levels[i - 1].hard); var col: Color = Color("d9c6ef") if not open else [Pal.BLOCK[4], Pal.BLOCK[1], Color("a03a8c")][hd]
+		var open := i <= Save.level; var hd := int(levels[i - 1].hard); var col: Color = Pal.AQUA if not open else [Pal.BLOCK[4], Pal.BLOCK[1], Pal.BLOCK[5]][hd]
 		var b := UI.button(str(i), col, func(): game(i), "", 72, Vector2(225, 225), 44); b.disabled = not open; b.mouse_filter = Control.MOUSE_FILTER_PASS
-		var ds := UI.box(Color("e6d8f5"), 44, 13); b.add_theme_stylebox_override("disabled", ds); b.add_theme_color_override("font_disabled_color", Color("a98fc9")); gr.add_child(b)
+		var ds := UI.box(Color(Pal.PAPER, .55), 44, 13); b.add_theme_stylebox_override("disabled", ds); b.add_theme_color_override("font_disabled_color", Color("7d8c8d")); gr.add_child(b)
 		if open and Save.stars.has(i):
 			var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 0); h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			for s in Save.stars[i]: h.add_child(UI.image("star", 50))
@@ -306,7 +312,7 @@ func select() -> void:
 func game(level_n: int, fresh := false) -> void:
 	_drop_board(); if fresh: Save.drop_run(level_n)
 	n = level_n; var l: Dictionary = levels[n - 1]; var run := _run(n); _screen("Partida")
-	_scenery(n); Music.muffle(false); board = Board.new(); board.cam = cam; add_child(board); board.build(l, n, run.get("blocks", [])); _frame()
+	_scenery(n); Music.muffle(false); board = Board.new(); board.cam = cam; add_child(board); board.build(l, n, run.get("blocks", [])); _frame(); _frame_arcade()
 	limit = float(l.time); spent = limit - run.get("left", limit); frost = run.get("frost", 0.0); saved_at = 0; started = false; ended = false; stuck = 0; help_at = HELP_AFTER; help_stage = 0; running = true
 	var tl := HBoxContainer.new(); tl.add_theme_constant_override("separation", 18); tl.add_child(UI.button("", Pal.PAPER, pause, "pause")); tl.add_child(UI.button("", Pal.PAPER, func(): game(n, true), "restart")); _put(tl, Control.PRESET_TOP_LEFT, Vector2(36, 40 + safe_top))
 	var hd := int(l.hard); var mid := VBoxContainer.new(); mid.add_theme_constant_override("separation", -6); mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -315,7 +321,7 @@ func game(level_n: int, fresh := false) -> void:
 		var sr := HBoxContainer.new(); sr.alignment = BoxContainer.ALIGNMENT_CENTER; sr.add_theme_constant_override("separation", 4); sr.mouse_filter = Control.MOUSE_FILTER_IGNORE; mid.add_child(sr)
 		for i in 3: var im := UI.image("star", 52); sr.add_child(im); stars_ui.append(im); if i >= lit: im.modulate = STAR_OFF
 	if hd: 
-		var tag := PanelContainer.new(); tag.add_theme_stylebox_override("panel", UI.box([Color.WHITE, Pal.BLOCK[1], Color("a03a8c")][hd], 22, 0, Vector2(22, 2))); tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; tag.add_child(UI.label(["", "Difícil", "Muito difícil"][hd], 34, Pal.INK if hd == 1 else Color.WHITE)); mid.add_child(tag)
+		var tag := PanelContainer.new(); tag.add_theme_stylebox_override("panel", UI.box([Color.WHITE, Pal.BLOCK[1], Pal.BLOCK[5]][hd], 22, 0, Vector2(22, 2))); tag.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; tag.add_child(UI.label(["", "Difícil", "Muito difícil"][hd], 34, Pal.INK if hd == 1 else Color.WHITE)); mid.add_child(tag)
 	mid.custom_minimum_size.x = 380; _put(mid, Control.PRESET_CENTER_TOP, Vector2(0, 30 + safe_top)); _clock()
 	jar = Jar.new(); jar.custom_minimum_size = Vector2(168, 232); _put(jar, Control.PRESET_TOP_RIGHT, Vector2(-40, 26 + safe_top)); jar.z_index = 5; UI.pop_in(jar, .3)
 	if run:
@@ -340,7 +346,7 @@ func game(level_n: int, fresh := false) -> void:
 
 func _combo(p: Vector3, k: int) -> void:
 	if k < 2: return
-	var l := UI.label("Combo x%d" % k, 54 + mini(k, 8) * 5, Color.WHITE); l.add_theme_color_override("font_outline_color", Color("d1457f")); l.add_theme_constant_override("outline_size", 20); screen.add_child(l); l.reset_size()
+	var l := UI.label("Combo x%d" % k, 54 + mini(k, 8) * 5, Color.WHITE); l.add_theme_color_override("font_outline_color", Pal.INK); l.add_theme_constant_override("outline_size", 20); screen.add_child(l); l.reset_size()
 	var c := cam.unproject_position(p) - l.size / 2; l.position = Vector2(clampf(c.x, 20, ui.size.x - l.size.x - 20), c.y - 70); UI.pop_in(l)
 	var t := l.create_tween(); t.tween_interval(.55); t.tween_property(l, "position:y", l.position.y - 90, .4).set_ease(Tween.EASE_IN); t.parallel().tween_property(l, "modulate:a", 0.0, .4); t.tween_callback(l.queue_free)
 
@@ -431,7 +437,7 @@ func _booster(k: String) -> Button:
 
 func _tag(k: String) -> void:
 	var c: int = Save.boosters[k]; var t: PanelContainer = boosters[k].tag; var h := t.get_child(0); h.get_child(0).visible = c == 0; h.get_child(1).text = str(c) if c else str(PRICE[k])
-	t.add_theme_stylebox_override("panel", UI.box(Pal.INK if c else Color("c47a00"), 26, 0, Vector2(18, 0))); t.reset_size(); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE); t.offset_top += 14; t.offset_bottom += 14
+	t.add_theme_stylebox_override("panel", UI.box(Pal.INK if c else Color("9a640c"), 26, 0, Vector2(18, 0))); t.reset_size(); t.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE); t.offset_top += 14; t.offset_bottom += 14
 
 func _coins(d: int) -> void:
 	Save.coins += d
@@ -500,7 +506,7 @@ func win() -> void:
 	var b := board; await get_tree().create_timer(.8).timeout
 	if b != board: return
 	var v := _popup(); var last := n >= levels.size(); v.add_child(UI.label("Tudo desmontado!", 84))
-	var j := Jar.new(); j.glass = Color("cfeeea"); j.edge = Color("9ad3cb"); j.custom_minimum_size = Vector2(290, 390); j.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(j); j.fill_from(jar)
+	var j := Jar.new(); j.glass = Color("e3e6df"); j.edge = Color("b0bcb9"); j.custom_minimum_size = Vector2(290, 390); j.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(j); j.fill_from(jar)
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 12); v.add_child(h)
 	for i in 3:
 		var s := UI.image("star", 150 if i != 1 else 180); h.add_child(s); s.size_flags_vertical = Control.SIZE_SHRINK_CENTER

@@ -65,7 +65,6 @@ func _draw() -> void:
 		y = lerpf(body.position.y, y, e)
 		var o := Vector2(pad + c * cw, y)
 		chip.bg_color = got[i].darkened(j * 0.12); draw_style_box(chip, Rect2(o + Vector2.ONE * 0.5, Vector2(cw - 1, ch - 1)))
-		draw_circle(o + Vector2(cw, ch) * 0.5, minf(cw, ch) * 0.24, got[i].lightened(0.28))
 	var hl := StyleBoxFlat.new(); hl.bg_color = Color(1, 1, 1, 0.45); hl.set_corner_radius_all(int(s.x * 0.04))
 	draw_style_box(hl, Rect2(s.x * 0.11, body.position.y + s.x * 0.18, s.x * 0.06, body.size.y * 0.42))
 	var lid := StyleBoxFlat.new(); lid.bg_color = Pal.INK; lid.set_corner_radius_all(int(s.x * 0.08))
@@ -75,6 +74,6 @@ func _draw() -> void:
 		if q.t < 0: continue
 		var t: float = q.t * q.t * (3.0 - 2.0 * q.t)
 		var p: Vector2 = q.a.lerp(q.c, t).lerp(q.c.lerp(q.b, t), t); var z := lerpf(30, 15, t)
-		draw_set_transform(p, q.t * 9.0); chip.bg_color = q.col; chip.set_corner_radius_all(int(z * 0.28))
-		draw_style_box(chip, Rect2(-z / 2, -z / 2, z, z)); draw_circle(Vector2.ZERO, z * 0.24, q.col.lightened(0.28))
+		draw_set_transform(p, q.t * 9.0); chip.bg_color = q.col; chip.set_corner_radius_all(int(z * 0.1))
+		draw_style_box(chip, Rect2(-z / 2, -z / 2, z, z))
 	draw_set_transform(Vector2.ZERO)

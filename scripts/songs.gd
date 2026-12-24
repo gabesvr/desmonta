@@ -194,7 +194,7 @@ func _panel(title: String) -> VBoxContainer:
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 30); box.add_child(v); v.add_child(UI.label(title, 84)); UI.pop_in(box); return v
 
 func _text(t: String, fs: int) -> Label:
-	var l := UI.label(t, fs, Color("4f747d"), UI.body); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 700; return l
+	var l := UI.label(t, fs, Color("5b686b"), UI.body); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.custom_minimum_size.x = 700; return l
 
 func _row(v: VBoxContainer, bs: Array) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 24); v.add_child(h)
@@ -208,7 +208,7 @@ func _refuse(t: String) -> void:
 func _window() -> void:
 	stop(); message = ""; var v := _panel("Minha música")
 	if draft_name != "":
-		var l := UI.label(draft_name, 42, Color("4f747d"), UI.body); l.custom_minimum_size.x = 700; l.clip_text = true; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(l)
+		var l := UI.label(draft_name, 42, Color("5b686b"), UI.body); l.custom_minimum_size.x = 700; l.clip_text = true; l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; v.add_child(l)
 	v.add_child(_text("Arraste para escolher a parte que toca na vitória.", 38))
 	track = Track.new(); track.songs = self; v.add_child(track); span = UI.label("", 60); v.add_child(span)
 	hear = UI.button("Ouvir", Pal.SUN, _hear, "play", 48, Vector2(300, 132))
@@ -253,7 +253,7 @@ class Track extends Control:
 		elif e is InputEventMouseMotion and held: accept_event(); songs._move(_time(e.position.x) - grab)
 	func _draw() -> void:
 		if not songs.draft: return
-		var y := size.y / 2; draw_style_box(UI.box(Color("d5ebe7"), 18), Rect2(PAD - 18, y - 18, size.x - PAD * 2 + 36, 36))
+		var y := size.y / 2; draw_style_box(UI.box(Color("e9e4d6"), 18), Rect2(PAD - 18, y - 18, size.x - PAD * 2 + 36, 36))
 		var a := _x(songs.draft_start); var z := _x(songs.draft_start + songs.CLIP); var w := maxf(z - a, 56); var mid := (a + z) / 2
 		draw_style_box(UI.box(Pal.RED, 26, 8), Rect2(mid - w / 2, y - 42, w, 84))
 		if head >= 0 and w > 60: draw_rect(Rect2(clampf(_x(head), mid - w / 2 + 8, mid + w / 2 - 8) - 3, y - 28, 6, 48), Color.WHITE)

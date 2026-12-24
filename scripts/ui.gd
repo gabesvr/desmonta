@@ -1,15 +1,20 @@
 class_name UI
-## Peças de interface: botões de plástico com "degrau" embaixo, cartões e textos.
+## Peças de interface, chapadas: botões, cartões e textos em Outfit. Só as peças e os efeitos são 3D.
 static var display: Font
 static var body: Font
 
 static func init() -> void:
-	display = load("res://assets/fonts/BagelFatOne-Regular.ttf")
-	var v := FontVariation.new(); v.base_font = load("res://assets/fonts/Nunito.ttf"); v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 800}; body = v
+	display = _font(600); body = _font(500)
 
-static func box(col: Color, r: int, lip := 0, pad := Vector2(28, 16)) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new(); s.bg_color = col; s.set_corner_radius_all(r); s.corner_detail = 12; s.border_width_bottom = lip; s.border_color = col.darkened(.26)
-	s.content_margin_left = pad.x; s.content_margin_right = pad.x; s.content_margin_top = pad.y; s.content_margin_bottom = pad.y + lip; return s
+static func _font(w: int) -> FontVariation:
+	var v := FontVariation.new(); v.base_font = load("res://assets/fonts/Outfit.ttf"); v.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): w}; return v
+
+## Cor de letra solta sobre o fundo dos menus: clara nas pinturas, escura no gesso.
+static func ink() -> Color: return Pal.INK if Themes.look(Shop.now("theme")).is_empty() else Color("fff3dc")
+
+static func box(col: Color, r: int, _lip := 0, pad := Vector2(28, 16)) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new(); s.bg_color = col; s.set_corner_radius_all(mini(r, 20)); s.corner_detail = 6
+	s.content_margin_left = pad.x; s.content_margin_right = pad.x; s.content_margin_top = pad.y; s.content_margin_bottom = pad.y; return s
 
 static func button(txt: String, col: Color, cb: Callable, icon := "", fs := 52, min_size := Vector2(120, 120), r := 38) -> Button:
 	var b := Button.new(); b.text = txt; b.custom_minimum_size = min_size; b.focus_mode = Control.FOCUS_NONE
@@ -24,7 +29,7 @@ static func button(txt: String, col: Color, cb: Callable, icon := "", fs := 52, 
 static func paint(b: Button, col: Color, r := 38) -> void:
 	var ink := Pal.INK if col.get_luminance() > .55 else Color.WHITE
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]: b.add_theme_color_override(k, ink)
-	var up := box(col, r, 13); var dn := box(col.darkened(.06), r, 4); dn.expand_margin_top = -9; dn.content_margin_top += 9; up.content_margin_left = 24; up.content_margin_right = 24
+	var up := box(col, r, 13); var dn := box(col.darkened(.12), r); up.content_margin_left = 24; up.content_margin_right = 24
 	b.add_theme_stylebox_override("normal", up); b.add_theme_stylebox_override("hover", up); b.add_theme_stylebox_override("pressed", dn); b.add_theme_stylebox_override("hover_pressed", dn)
 
 static func label(txt: String, fs: int, col := Pal.INK, f: Font = null) -> Label:
@@ -32,7 +37,7 @@ static func label(txt: String, fs: int, col := Pal.INK, f: Font = null) -> Label
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 
 static func image(n: String, sz: float) -> TextureRect:
-	var t := TextureRect.new(); t.texture = load("res://assets/icons/%s" % (n if "." in n else n + ".png")); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var t := TextureRect.new(); t.texture = load("res://assets/icons/%s" % (n if "." in n else n + (".svg" if ResourceLoader.exists("res://assets/icons/%s.svg" % n) else ".png"))); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.custom_minimum_size = Vector2(sz, sz); t.mouse_filter = Control.MOUSE_FILTER_IGNORE; return t
 
 ## Mascote com a roupinha. A imagem vestida tem 200 px a mais em cima: ela sai da caixa e o corpo fica no lugar.

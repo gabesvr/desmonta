@@ -89,13 +89,13 @@ func _offer() -> void:
 func _window() -> void:
 	shown = _day(); var url: String = info.url; var went := [false]
 	var v: VBoxContainer = main._popup(); v.add_theme_constant_override("separation", 22)
-	v.add_child(UI.label("Saiu a versão nova!", 72)); v.add_child(UI.label("Versão " + info.version, 38, Color("4f747b"), UI.body))
+	v.add_child(UI.label("Saiu a versão nova!", 72)); v.add_child(UI.label("Versão " + info.version, 38, Color("5b686b"), UI.body))
 	if info.notes != "":
 		var w := 692.0; var l := UI.label(info.notes, 36, Pal.INK, UI.body); l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT; l.vertical_alignment = VERTICAL_ALIGNMENT_TOP; l.autowrap_mode = TextServer.AUTOWRAP_WORD; l.add_theme_constant_override("line_spacing", 0); l.custom_minimum_size.x = w
 		var h := UI.body.get_multiline_string_size(info.notes, HORIZONTAL_ALIGNMENT_LEFT, w, 36).y
 		var sc := ScrollContainer.new(); sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; sc.custom_minimum_size = Vector2(w, minf(h + 4, 580)); sc.add_child(l); v.add_child(sc)
 	if os == "Android":
-		var t := UI.label("Abra o arquivo baixado e toque em Atualizar. Seu progresso continua.", 34, Color("4f747b"), UI.body); t.autowrap_mode = TextServer.AUTOWRAP_WORD; t.custom_minimum_size = Vector2(692, 100); v.add_child(t)
+		var t := UI.label("Abra o arquivo baixado e toque em Atualizar. Seu progresso continua.", 34, Color("5b686b"), UI.body); t.autowrap_mode = TextServer.AUTOWRAP_WORD; t.custom_minimum_size = Vector2(692, 100); v.add_child(t)
 	# a janela continua aberta depois de Atualizar: se o download falhar, é só tocar de novo
 	v.add_child(UI.button("Atualizar", Pal.RED, func(): went[0] = true; OS.shell_open(url), "", 58, Vector2(0, 150)))
 	v.add_child(UI.button("Agora não", Pal.AQUA, main._close, "", 50, Vector2(0, 136)))

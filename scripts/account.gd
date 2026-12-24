@@ -1,7 +1,7 @@
 class_name AccountScreen
 extends Control
 ## Tela de entrar e janelas da conta. A rede fica toda em cloud.gd.
-const SOFT := Color("4f747b")
+const SOFT := Color("5b686b")
 const W := 760.0
 var main: Node3D
 var mode := "in"               # in = entrar, up = criar conta, forgot = nova senha
@@ -19,7 +19,7 @@ func _init(m: Node3D) -> void: main = m; set_anchors_preset(Control.PRESET_FULL_
 
 func _ready() -> void:
 	typed = Cloud.email
-	var logo := UI.image("logo", 0); logo.custom_minimum_size = Vector2(640, 212); main._put(logo, Control.PRESET_CENTER_TOP, Vector2(0, 70 + main.safe_top), self)
+	var logo := UI.label("desmonta", 150, UI.ink()); main._put(logo, Control.PRESET_CENTER_TOP, Vector2(0, 70 + main.safe_top), self)
 	# em cima de propósito: o teclado do celular cobre a metade de baixo
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", UI.box(Pal.PAPER, 64, 18, Vector2(64, 44))); p.custom_minimum_size.x = W + 128
 	card = VBoxContainer.new(); card.add_theme_constant_override("separation", 20); p.add_child(card)
@@ -133,8 +133,8 @@ static func flat(t: String, cb: Callable, col := Pal.INK) -> Button:
 
 static func field(hint: String, text: String, keys: LineEdit.VirtualKeyboardType) -> LineEdit:
 	var f := LineEdit.new(); f.placeholder_text = hint; f.text = text; f.virtual_keyboard_type = keys; f.custom_minimum_size = Vector2(0, 124); f.max_length = 200; f.context_menu_enabled = true
-	f.add_theme_font_override("font", UI.body); f.add_theme_font_size_override("font_size", 44); f.add_theme_color_override("font_color", Pal.INK); f.add_theme_color_override("font_uneditable_color", SOFT); f.add_theme_color_override("font_placeholder_color", Color("5d8088")); f.add_theme_color_override("caret_color", Pal.INK); f.add_theme_constant_override("caret_width", 4)
-	var n := UI.box(Color("e3f3f0"), 32, 0, Vector2(32, 12)); var on := n.duplicate(); on.set_border_width_all(6); on.border_color = Color("2a8f86")
+	f.add_theme_font_override("font", UI.body); f.add_theme_font_size_override("font_size", 44); f.add_theme_color_override("font_color", Pal.INK); f.add_theme_color_override("font_uneditable_color", SOFT); f.add_theme_color_override("font_placeholder_color", Color("5b686b")); f.add_theme_color_override("caret_color", Pal.INK); f.add_theme_constant_override("caret_width", 4)
+	var n := UI.box(Color("e9e4d6"), 32, 0, Vector2(32, 12)); var on := n.duplicate(); on.set_border_width_all(6); on.border_color = Pal.BLOCK[4]
 	f.add_theme_stylebox_override("normal", n); f.add_theme_stylebox_override("read_only", n); f.add_theme_stylebox_override("focus", on); return f
 
 # ---------------- janelas ----------------
@@ -208,7 +208,7 @@ static func again(m: Node3D) -> void:
 
 static func gift(m: Node3D, g: Dictionary) -> void:
 	var cash: bool = g.kind == "coins"; var i := {} if cash else Shop.item(g.kind, g.id); var v: VBoxContainer = m._popup(); v.add_theme_constant_override("separation", 22)
-	v.add_child(UI.label("Você ganhou\num presente!", 80)); var im := UI.mascot(g.id if g.kind == "hat" else Shop.now("hat"), 400); im.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(UI.label("Você ganhou\num presente!", 80)); var im := UI.mascot(g.id, 400) if g.kind == "hat" else UI.image("coin" if cash else "star", 200); im.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var gap := Control.new(); gap.custom_minimum_size.y = 90 if g.kind == "hat" else 0; v.add_child(gap); v.add_child(im)
 	if cash: v.add_child(UI.label("%d moedas" % g.n, 64, Pal.RED))
 	else: v.add_child(UI.label("%s: %s" % [{"theme": "Tema", "hat": "Mascote", "fx": "Efeito", "song": "Música"}[g.kind], i.name], 54, Pal.RED))

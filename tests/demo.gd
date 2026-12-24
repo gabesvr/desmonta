@@ -33,7 +33,10 @@ func run(w: String) -> void:
 				s.open(k); await wait(.8); await shot("shop_%s" % k); s.choose(Shop.list(k)[3].id); await wait(1.75); await shot("shop_%s_try" % k)
 			s.open("song"); s.choose("mine"); await wait(.6); s._buy(); await wait(.8); await shot("shop_mine")
 			Save.coins = 900; s.open("hat"); s.choose("coroa"); s._buy(); s.open("theme"); s.choose("space"); await wait(.5); await shot("shop_miss"); s._flip(); await wait(.5); await shot("shop_table")
-			m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(1.3); await shot("shop_home"); print("LOJA tela=%s previa=%s moedas=%d em uso=%s" % [m.screen.get_children().size() > 0 and m.mascot.is_inside_tree(), Shop.trying, Save.coins, Save.using])
+			m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(1.3); await shot("shop_home"); print("LOJA tela=%s previa=%s moedas=%d em uso=%s" % [m.screen.get_children().size() > 0 and m.toys != null, Shop.trying, Save.coins, Save.using])
+		"maquete":   # vídeo da Maquete, com --write-movie
+			Shop.use("theme", "classic"); Save.level = 63; m.home(); await wait(7.0); m.game(12); await wait(1.6); await play(12); m.select(); await wait(1.6); m.shop(); await wait(1.6)
+			m.game(85); await wait(4.0); Save.owned["theme/space"] = true; Shop.use("theme", "space"); m.home(); await wait(5.0); m.game(5); await wait(3.5)
 		"artv":   # para gravar com --write-movie
 			for i in ["space", "wave", "candy", "lofi", "sakura"]: Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); await wait(5.0)
 			Shop.use("theme", "space"); m.game(5); await wait(2.0); await play(5)

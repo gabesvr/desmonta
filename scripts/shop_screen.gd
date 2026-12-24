@@ -2,8 +2,8 @@ class_name ShopScreen
 extends Control
 ## Tela da lojinha: tocar num item mostra ou toca antes de comprar; o botão grande compra, usa ou troca.
 const ABOUT := {"theme": "Muda o céu, a mesa e a bandeja", "hat": "Fica com o mascote na tela inicial", "fx": "Rastro, partículas e sons das peças", "song": "Toca quando você vence a fase"}
-const CARD := Color("dff2ee")
-const SOFT := Color("4f7780")
+const CARD := Color("e9e4d6")
+const SOFT := Color("5b686b")
 const TRAY := 4                 # fase usada de amostra para o tema
 const DEMO := 2                 # fase curta que se joga sozinha para mostrar o efeito
 var main: Node3D
@@ -31,7 +31,7 @@ func _ready() -> void:
 	var top: float = main.safe_top; var bot: float = main.safe_bot
 	stage = Control.new(); stage.set_anchors_preset(Control.PRESET_FULL_RECT); stage.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(stage)
 	main._put(UI.button("", Pal.PAPER, main.home, "back"), Control.PRESET_TOP_LEFT, Vector2(36, 40 + top), self)
-	var ttl := UI.label("Loja", 84, Color.WHITE); ttl.add_theme_color_override("font_outline_color", Color("4b3570")); ttl.add_theme_constant_override("outline_size", 18)
+	var ttl := UI.label("Loja", 84, UI.ink())
 	main._put(ttl, Control.PRESET_CENTER_TOP, Vector2(0, 50 + top), self)
 	main._put(UI.coins(), Control.PRESET_TOP_RIGHT, Vector2(-36, 62 + top), self)
 	sheet = PanelContainer.new(); var sb := UI.box(Pal.PAPER, 56, 0, Vector2(36, 32)); sb.corner_radius_bottom_left = 0; sb.corner_radius_bottom_right = 0; sb.content_margin_bottom = 36 + bot
@@ -77,9 +77,9 @@ func open(k: String) -> void:
 	for c in grid.get_children(): grid.remove_child(c); c.queue_free()
 	cards = {}; scroll.scroll_vertical = 0
 	for i in Shop.list(k): _card(i)
-	about.get_child(0).text = ABOUT[k] if k != "song" or Save.sound else "Ligue o som do jogo para ouvir"; about.visible = k != "theme"; view.visible = k == "theme"; view.text = "Ver a mesa das fases"; mascot.visible = k in ["hat", "song"]; UI.dress(mascot, Shop.now("hat"))
+	about.get_child(0).text = ABOUT[k] if k != "song" or Save.sound else "Ligue o som do jogo para ouvir"; about.visible = k != "theme"; view.visible = k == "theme"; view.text = "Ver a mesa das fases"; mascot.visible = k == "hat"; UI.dress(mascot, Shop.now("hat"))
 	if k == "theme": _sample(TRAY)
-	elif k == "fx": _sample(DEMO)
+	elif k in ["fx", "song"]: _sample(DEMO)
 	refresh(); _layout()
 
 func _card(i: Dictionary) -> void:
@@ -103,11 +103,11 @@ func refresh() -> void:
 	var it := Shop.item(kind, sel); var mine: bool = kind == "song" and sel == "mine"
 	if not Shop.owns(kind, sel):
 		var miss: int = it.price - Save.coins
-		if miss > 0: _action("Faltam %d moedas" % miss, Color("d5dfe0"), func(): Sfx.play("locked"))
+		if miss > 0: _action("Faltam %d moedas" % miss, Pal.AQUA, func(): Sfx.play("locked"))
 		else: _action("Comprar por %d" % it.price, Pal.RED, _buy, "coin.png")
 	elif mine and not Songs.has_mine(): _action("Escolher música", Pal.RED, main.pick_song, "music.svg")
 	else:
-		if sel == used: _action("Em uso", Color("d5dfe0"), func(): pass)
+		if sel == used: _action("Em uso", Pal.AQUA, func(): pass)
 		else: _action("Usar", Pal.RED, _use)
 		if mine: _action("Trocar música", Pal.AQUA, main.pick_song, "music.svg")
 
@@ -129,7 +129,8 @@ func choose(id: String) -> void:
 		"hat": UI.dress(mascot, id); _bounce()
 		"fx": _sample(DEMO); _play(run)
 		"song":
-			_bounce(); Songs.stop()
+			if sample: _hop(sample)
+			Songs.stop()
 			if id != "mine" or Songs.has_mine(): Songs.preview(id)
 	refresh()
 
@@ -178,7 +179,7 @@ func _play(me: int) -> void:
 
 ## Desenho redondo de cada item na lista.
 class Badge extends Control:
-	const SKY := ["7f86ec", "ffb7c6", "8cd9c9"]
+	const SKY := ["c3cdca", "d8961f", "a43a22"]
 	const TINT := {"classic": "2a7de1", "bubble": "38b6e8", "candy": "ff6fae", "star": "f5a800", "arcade": "7a3fe0", "lofi": "7a5ac8", "caixinha": "20a8b9", "8bit": "35a84b", "festa": "ff7a1f", "mine": "f0443a"}
 	var kind: String
 	var id: String

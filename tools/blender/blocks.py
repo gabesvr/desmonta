@@ -8,12 +8,7 @@ shapes |= {((0,0),), ((0,0),(1,0)), ((0,0),(0,1)), ((0,0),(1,0),(0,1),(1,1))}
 for f in (("## "," # "," ##",),(" ##"," # ","## ",),("#  ","## "," ##",),("  #"," ##","## ",),("###"," # "," # ",),(" # "," # ","###",),("#  ","###","#  ",),("  #","###","  #",),("# #","###","# #",),("###"," # ","###",),("##","##","# ",),("##","##"," #",),("###","## ",),("###"," ##",),("####"," #  ",),("####","  # ",),("# ","##","# ","# ",),(" #","##"," #"," #",),("####","#   ",),("####","   #",),("####","#  #",),("##","# ","# ","##",),(" ##","## "," # ",),("## "," ##"," # ",)): shapes.add(tuple(sorted((x, y) for y, r in enumerate(f) for x, c in enumerate(r) if c == "#")))
 def block(s, name):
     w = max(x for x, y in s)+1; h = max(y for x, y in s)+1
-    body = slab(s, .03, 0, .56, .13, .06, 4, w/2, h/2)
-    st = bmesh.new()
-    for x, y in s:
-        for a in (.25, .75):
-            for b in (.25, .75): stud(st, x+a-w/2, -(y+b)+h/2, .555)
-    return join(name, [(body, 0), (st, 1)])
+    return join(name, [(slab(s, .025, 0, .56, .045, .04, 3, w/2, h/2), 0)])   # o símbolo da cor é desenhado em shaders/brick.gdshaderinc
 for s in shapes:
     k = '_'.join('%d%d' % c for c in s)
     if '--novos' in sys.argv and os.path.exists(f'{root}/assets/models/blocks/{k}.glb'): continue
@@ -31,8 +26,8 @@ def arrow_bm(pts, z0, z1, bev=.02):
 for L in (1, 2, 3, 4):
     clear(); H = L/2
     fr = bmesh.new()
-    box(fr, -H+.0, -H+.11, -1.02, -.02, -.1, .86, .045); box(fr, H-.11, H, -1.02, -.02, -.1, .86, .045)
-    box(fr, -H, H, -1.05, -.48, -.1, .92, .09, 4)
+    box(fr, -H+.0, -H+.11, -1.02, -.02, -.1, .86, .03); box(fr, H-.11, H, -1.02, -.02, -.1, .86, .03)
+    box(fr, -H, H, -1.05, -.48, -.1, .92, .04, 3)
     dark = bmesh.new(); box(dark, -H+.05, H-.05, -.95, .0, -.12, .02, 0)
     arr = bmesh.new(); parts = [(fr, 0), (dark, .5)]
     n = max(1, L)
@@ -55,6 +50,6 @@ for L in (1, 2, 3, 4):
     export(f'{root}/assets/models/gate_{L}.glb')
     clear(); sh = bmesh.new(); box(sh, -H+.06, H-.06, -.50, .02, .0, .90, .05)
     join('Shutter', [(sh, 0)]); export(f'{root}/assets/models/shutter_{L}.glb')
-clear(); body = slab([(0, 0)], .0, 0, .55, .13, .07, 3, .5, .5, True); st = bmesh.new(); stud(st, 0, 0, .54, 2.); join('crumb', [(body, 0), (st, 1)]); export(root+'/assets/models/crumb.glb')
+clear(); body = slab([(0, 0)], .0, 0, .8, .06, .06, 1, .5, .5, True); join('crumb', [(body, 0)]); export(root+'/assets/models/crumb.glb')
 clear(); a = arrow_bm([(-.46, 0), (-.22, -.24), (-.22, -.09), (.22, -.09), (.22, -.24), (.46, 0), (.22, .24), (.22, .09), (-.22, .09), (-.22, .24)], 0, .07); join('arrow', [(a, 1)]); export(root+'/assets/models/arrow.glb')
 print('BLOCOS', len(shapes))

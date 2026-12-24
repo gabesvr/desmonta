@@ -42,15 +42,23 @@ static func block_mesh(cells: Array) -> Mesh:
 	var a := cells.duplicate(); a.sort()
 	return mesh_of("res://assets/models/blocks/%s.glb" % "_".join(a.map(func(v): return "%d%d" % [v.x, v.y])))
 
-static func brick_mat(body: Color, studs: Color, clip := false) -> ShaderMaterial:
+## b = ficha da peça: grava em cada célula o símbolo da cor (o de dentro, se houver outra camada).
+static func brick_mat(body: Color, studs: Color, clip := false, b := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/brick_clip.gdshader" if clip else "res://shaders/brick.gdshader")
-	m.set_shader_parameter("body", body); m.set_shader_parameter("studs", studs); return m
+	m.set_shader_parameter("body", body); m.set_shader_parameter("studs", studs)
+	if b: engrave(m, b)
+	return m
+
+static func engrave(m: ShaderMaterial, b: Dictionary) -> void:
+	var inner: int = b.get("in", -1)
+	m.set_shader_parameter("mark", inner if inner >= 0 else b.c); m.set_shader_parameter("layered", inner >= 0); m.set_shader_parameter("size", Vector2(b.w, b.h))
+	m.set_shader_parameter("studs", Pal.BLOCK[inner if inner >= 0 else b.c])
 
 func inst(mesh: Mesh, mat: Material, parent: Node) -> MeshInstance3D:
 	var m := MeshInstance3D.new(); m.mesh = mesh; m.material_override = mat; parent.add_child(m); return m
 
 func number(txt: String, size: int, parent: Node3D, y: float) -> Label3D:
-	var l := Label3D.new(); l.text = txt; l.font = load("res://assets/fonts/BagelFatOne-Regular.ttf"); l.font_size = size; l.outline_size = 22; l.pixel_size = 0.0058
+	var l := Label3D.new(); l.text = txt; l.font = UI.display; l.font_size = size; l.outline_size = 22; l.pixel_size = 0.0058
 	l.modulate = Color.WHITE; l.outline_modulate = Pal.INK; l.rotation.x = -PI / 2; l.position.y = y; l.no_depth_test = true; l.render_priority = 5; l.outline_render_priority = 4
 	parent.add_child(l); return l
 
@@ -64,9 +72,9 @@ func build(level: Dictionary, n: int, saved: Array = []) -> void:
 	tray = Node3D.new(); add_child(tray)
 	var tm := ShaderMaterial.new(); tm.shader = load("res://shaders/tray.gdshader"); tm.set_shader_parameter("board", Vector2(lg.w, lg.h))
 	if int(level.hard) == 2:
-		tm.set_shader_parameter("wall", Color("5b2350")); tm.set_shader_parameter("floor_a", Color("3a1636")); tm.set_shader_parameter("floor_b", Color("45193f"))
+		tm.set_shader_parameter("wall", Color("6e3a33")); tm.set_shader_parameter("floor_a", Color("a98a80")); tm.set_shader_parameter("floor_b", Color("b3958b"))
 	elif int(level.hard) == 1:
-		tm.set_shader_parameter("wall", Color("2b3f86")); tm.set_shader_parameter("floor_a", Color("1b2857")); tm.set_shader_parameter("floor_b", Color("213067"))
+		tm.set_shader_parameter("wall", Color("44586a")); tm.set_shader_parameter("floor_a", Color("93a3ad")); tm.set_shader_parameter("floor_b", Color("9eadb6"))
 	Themes.tray(tm, int(level.hard))
 	inst(mesh_of("res://assets/models/trays/%d.glb" % n), tm, tray)
 	for k in lg.gates.size(): _gate(k)
@@ -92,7 +100,7 @@ func _gate(k: int) -> void:
 
 func _block(i: int) -> void:
 	var b: Dictionary = lg.blocks[i]; var r := Node3D.new(); add_child(r); r.position = to3(Vector2(b.x, b.y), i)
-	var m := brick_mat(Pal.BLOCK[b.c], Pal.BLOCK[b.in if b.in >= 0 else b.c]); var mesh := block_mesh(b.s)
+	var m := brick_mat(Pal.BLOCK[b.c], Pal.BLOCK[b.c], false, b); var mesh := block_mesh(b.s)
 	var v := {"root": r, "mat": m, "mesh": inst(mesh, m, r), "ice": null, "label": null, "top": Vector3.ZERO}
 	# célula mais perto do centro, para setas e números ficarem em cima da peça
 	var c := Vector2(b.w, b.h) * 0.5; var best := Vector2.ZERO; var bd := 1e9
@@ -107,7 +115,7 @@ func _block(i: int) -> void:
 	var top := Vector3(best.x - c.x, 0, best.y - c.y); v.top = top
 	if b.axis > 0:
 		var am := StandardMaterial3D.new(); am.albedo_color = Color.WHITE; am.emission_enabled = true; am.emission = Color(.25, .25, .25); am.roughness = .4
-		var a := inst(mesh_of("res://assets/models/arrow.glb"), am, r); a.position = top + Vector3(0, .67, 0); a.rotation.y = PI / 2 if b.axis == 2 else 0.0; a.scale = Vector3(.98, 1, .98)
+		var a := inst(mesh_of("res://assets/models/arrow.glb"), am, r); a.position = top + Vector3(0, .565, 0); a.rotation.y = PI / 2 if b.axis == 2 else 0.0; a.scale = Vector3(.98, 1, .98)
 	if b.ice > lg.removed:
 		var im := ShaderMaterial.new(); im.shader = load("res://shaders/ice.gdshader")
 		v.ice = inst(mesh, im, r); v.ice.scale = Vector3((b.w + .02) / b.w, 1.2, (b.h + .02) / b.h)
@@ -237,7 +245,7 @@ func _leave(i: int, c: Vector2i, g: int) -> void:
 	mid = Vector3(mid.x, 0, gp.z) if gt.side % 2 == 0 else Vector3(gp.x, 0, mid.z)
 	var spray := func(n: int): for k in n: crumbs.out(mid + side * randf_range(-.5, .5) * wide + Vector3.UP * .75, dir * .5, col, 1)
 	if not gone:   # casca dupla: rói a camada de fora e volta com a cor de dentro
-		var nc: Color = Pal.BLOCK[b.c]; var t := create_tween(); if b.in >= 0: v.mat.set_shader_parameter("studs", Pal.BLOCK[b.in]); Tripla.shed(self, i)
+		var nc: Color = Pal.BLOCK[b.c]; var t := create_tween(); engrave(v.mat, b); Tripla.shed(self, i)
 		t.tween_property(r, "position", base + dir * .16 + Vector3.UP * .1, .1); t.tween_callback(func(): spray.call(10 + b.s.size() * 5); scored.emit(mid, col, b.s.size()); Sfx.play("pop"))
 		t.tween_method(func(x: float): v.mat.set_shader_parameter("body", col.lerp(nc, x)); v.mat.set_shader_parameter("flash", sin(x * PI) * .7), 0.0, 1.0, .22)
 		t.parallel().tween_property(r, "scale", Vector3(.9, 1.15, .9), .1); t.tween_property(r, "scale", Vector3.ONE, .3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -245,7 +253,7 @@ func _leave(i: int, c: Vector2i, g: int) -> void:
 		t.tween_callback(func(): gviews[g].spin = .35; exiting -= 1; v.mat.set_shader_parameter("glow", 0.0))
 		return
 	scored.emit(mid, col, b.s.size()); combo.emit(mid, Sfx.note())
-	var m := brick_mat(col, col, true); m.set_shader_parameter("clip_n", dir); m.set_shader_parameter("clip_d", gp.dot(dir)); v.mesh.material_override = m
+	var m := brick_mat(col, col, true, {"c": Pal.BLOCK.find(col), "w": b.w, "h": b.h}); m.set_shader_parameter("clip_n", dir); m.set_shader_parameter("clip_d", gp.dot(dir)); v.mesh.material_override = m
 	for k in r.get_children(): if k != v.mesh: k.queue_free()
 	var time := .16 + .085 * deep; var t := create_tween()
 	t.tween_property(r, "position", base + dir * (deep + .35), time).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
