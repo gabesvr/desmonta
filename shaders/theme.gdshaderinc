@@ -28,6 +28,10 @@ float stars(vec2 p, float scale, float dens, float t) {
 	vec2 g = p * scale, id = floor(g); float s = h2(id); vec2 q = fract(g) - 0.5 - (vec2(h1(s * 9.0), h1(s * 17.0)) - 0.5) * 0.6;
 	return smoothstep(0.09 * (0.5 + s), 0.0, length(q)) * step(1.0 - dens, h1(s * 31.0)) * (0.65 + 0.35 * sin(t * (1.0 + s * 2.0) + s * 40.0));
 }
+// imagem cobrindo a tela inteira, sem esticar; uv com y para baixo, h = altura em larguras
+vec2 cover(vec2 uv, float h, vec2 size) {
+	float k = h * size.x / size.y; uv -= 0.5; if (k < 1.0) uv.y *= k; else uv.x /= k; return uv + 0.5;
+}
 // planeta com luz do alto à esquerda; devolve cor e cobertura
 vec4 planet(vec2 p, float r, vec3 light, vec3 dark, float bands) {
 	vec2 n = p / r; float d = length(n);

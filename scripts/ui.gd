@@ -41,9 +41,9 @@ static func mascot(hat: String, w := 640.0) -> TextureRect:
 	var o := image("mascot", 0); o.name = "Hat"; o.set_anchors_preset(Control.PRESET_FULL_RECT); o.anchor_top = -200.0 / 560; t.add_child(o); dress(t, hat); return t
 
 static func dress(t: TextureRect, hat: String) -> void:
-	var path := "res://assets/icons/mascot_%s.png" % hat; var on := hat != "none" and ResourceLoader.exists(path)
+	var path := "res://assets/icons/mascot_%s.png" % hat; var own := Made.image("hat", hat); var on := own != null or hat != "none" and ResourceLoader.exists(path)
 	t.self_modulate.a = 0.0 if on else 1.0; t.get_node("Hat").visible = on
-	if on: t.get_node("Hat").texture = load(path)
+	if on: t.get_node("Hat").texture = own if own else load(path)
 
 static func coins() -> PanelContainer:
 	var p := PanelContainer.new(); p.add_theme_stylebox_override("panel", box(Color(1, 1, 1, .85), 34, 0, Vector2(18, 6))); var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); p.add_child(h)

@@ -208,7 +208,7 @@ func account() -> void:
 func news() -> void:
 	if pop or not screen or screen.name != "Home": return
 	for g in Cloud.news:
-		if Shop.item(g.kind, g.id).id != g.id: continue   # item de uma versão mais nova: espera atualizar
+		if g.kind != "coins" and (not Shop.KINDS.has(g.kind) or Shop.item(g.kind, g.id).id != g.id): continue   # item de uma versão mais nova: espera atualizar
 		Cloud.seen(g); AccountScreen.gift(self, g); return
 	if Cloud.expired and not asked: asked = true; AccountScreen.again(self)
 

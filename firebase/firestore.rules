@@ -19,6 +19,7 @@ service cloud.firestore {
     }
     match /saves/{uid} {
       allow get, delete: if me(uid);
+      allow read: if admin();   // o painel mostra fase e moedas; gravar, só a própria pessoa
       allow create, update: if me(uid) && goodSave(request.resource.data);
     }
 
@@ -34,12 +35,29 @@ service cloud.firestore {
     match /gifts/{uid}/items/{id} {
       allow read, delete: if me(uid) || admin();
       allow create, update: if admin()
-        && request.resource.data.keys().hasOnly(['kind', 'id', 'msg', 'at']) && request.resource.data.keys().hasAll(['kind', 'id', 'at'])
+        && request.resource.data.keys().hasOnly(['kind', 'id', 'msg', 'at', 'name', 'look', 'files']) && request.resource.data.keys().hasAll(['kind', 'id', 'at'])
         && request.resource.data.kind in ['theme', 'hat', 'fx', 'song']
         && request.resource.data.id is string && request.resource.data.id.matches('[a-z0-9_]{1,40}')
         && id == request.resource.data.kind + '_' + request.resource.data.id
         && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 200
+        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 40
+        && request.resource.data.get('look', '') is string && request.resource.data.get('look', '').size() <= 4000
+        && request.resource.data.get('files', []) is list && request.resource.data.get('files', []).size() <= 6
         && request.resource.data.at is timestamp;
+    }
+    // Imagens e músicas dos itens feitos para uma pessoa: só ela e o administrador leem.
+    match /gifts/{uid}/files/{sha} {
+      allow read, delete: if me(uid) || admin();
+      allow create, update: if admin() && sha.matches('[0-9a-f]{64}')
+        && request.resource.data.keys().hasOnly(['data']) && request.resource.data.data is bytes && request.resource.data.data.size() <= 900000;
+    }
+    // Moedas de presente: o jogo apaga na mesma gravação em que soma ao save.
+    match /gifts/{uid}/coins/{id} {
+      allow read, delete: if me(uid) || admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['n', 'msg', 'at']) && request.resource.data.keys().hasAll(['n', 'at'])
+        && between(request.resource.data.n, 1, 100000000) && request.resource.data.at is timestamp
+        && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 200;
     }
   }
 }

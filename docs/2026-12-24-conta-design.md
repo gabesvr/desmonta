@@ -11,7 +11,7 @@ Estado: aprovado pelo Gabriel em 2026-12-24, com conta obrigatória. Projeto `de
 - Quem protege os dados são as regras do Firestore, não o jogo.
 - Plano gratuito (Spark), sem cartão e sem faturamento.
 
-Fora desta versão: ranking, amigos, troca de itens, presente em moedas, proteção contra quem altera o próprio save.
+Fora desta versão: ranking, amigos, troca de itens, proteção contra quem altera o próprio save.
 
 ## Entrar na conta
 
@@ -77,7 +77,10 @@ O item exclusivo entra no catálogo com `gift: true`. O administrador roda:
 
 O script (shell, curl, jq) pede o login do administrador na hora, acha a conta pelo e-mail confirmado e grava o presente. Passa pelas mesmas regras do jogo: não usa chave de serviço, e a senha não é salva. Na próxima sincronização o jogo mostra o presente. `--remover` desfaz.
 
-- **Limite:** o presente libera um item que já está no jogo. Um tema novo para alguém precisa sair antes numa versão, e o desenho dele fica visível no repositório público.
+- **Painel (0.6.1):** `firebase/painel.sh` abre `painel.html` no navegador do dono do jogo, direto do disco. Mostra quem tem conta, fase e moedas, e envia moedas, itens da loja e itens feitos para uma pessoa. Quem pode é decidido pelas regras, não pela página.
+- **Item feito para uma pessoa (0.6.1):** não vem no jogo nem no repositório. A ficha fica em `gifts/{uid}/items/{tipo_id}` (`name`, `look`, `files`) e as imagens ou a música em `gifts/{uid}/files/{sha256}`, até 900 KB cada; só a pessoa e o administrador leem. O jogo baixa uma vez, confere o sha256 e guarda no aparelho. `scripts/made.gd` descreve os campos; `tools/presente.sh` empacota.
+- **Moedas (0.6.1):** ficam em `gifts/{uid}/coins/{id}`. O jogo soma ao save e apaga o presente na mesma gravação, então não se repetem entre aparelhos nem quando a resposta se perde.
+- **Quem está na 0.6.0:** não vê as moedas nem o item até atualizar; nada se perde.
 - A conta de administrador é separada, por e-mail e senha forte, só para isso. Se vazar, dá acesso à lista de e-mails e aos presentes, não ao projeto.
 - Alternativa descartada: chave de conta de serviço. Dispensa o login, mas ignora as regras e abre o projeto inteiro se vazar.
 

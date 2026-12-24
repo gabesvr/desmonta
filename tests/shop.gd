@@ -45,4 +45,9 @@ func _run(save: Node) -> void:
 	ok("compras voltam do arquivo", again.owned == {"fx/star": true} and again.using == {"fx": "star"} and again.coins == 77)
 	old.free(); again.free()
 	for e in ["", ".bak", ".tmp"]: if FileAccess.file_exists(path + e): DirAccess.remove_absolute(path + e)
+	# o painel de presentes repete o catálogo
+	var page := FileAccess.get_file_as_string("res://firebase/painel.html"); var from := page.find("const SHOP = "); page = page.substr(from, page.find("};", from) - from)
+	for k in shop.KINDS:
+		var part := page.substr(page.find(k + ": {")); part = part.left(part.find("}"))
+		for i in shop.ITEMS[k]: if i.price > 0 and not ("%s: '%s'" % [i.id, i.name] in part or "'%s': '%s'" % [i.id, i.name] in part): bad += 1; print("FALHOU: painel sem %s/%s" % [k, i.id])
 	print("lojinha: %d falhas" % bad); quit(1 if bad else 0)

@@ -120,13 +120,41 @@ func _emu() -> void:
 	ok("presente chega", a.save.owned.has("theme/space") and seen.size() == 1 and seen[0].msg == "Feito para \"você\"")
 	await a.sync(); ok("avisa uma vez só", seen.size() == 1); ok("presente não vira item do save", not a._base.owned.has("theme/space"))
 	sh.call("--remover " + mail + " theme/space"); await a.sync(); ok("presente retirado", not a.save.owned.has("theme/space") and a.save.owned.has("hat/laco"))
+	# item feito para uma pessoa: a ficha e o arquivo vêm da conta
+	var boss_put := func(path: String, f: Dictionary) -> int: return (await adm._http(DB + DOCS + "gifts/" + a.uid + "/" + path, HTTPClient.METHOD_PATCH, {"fields": f}, true)).code
+	await adm.sync()
+	var pic := FileAccess.get_file_as_bytes("res://assets/icons/coin.png"); var hc := HashingContext.new(); hc.start(HashingContext.HASH_SHA256); hc.update(pic); var sha := hc.finish().hex_encode()
+	var card: Dictionary = C.to_fields({"kind": "hat", "id": "so_dela", "msg": "oi", "name": "Só dela", "look": "{}", "files": ["img:" + sha]}); card.at = {"timestampValue": "2026-12-24T00:00:00Z"}
+	Made.folder = "user://teste_presentes/"; Made.keep([]); seen.clear()   # sobra de uma rodada interrompida
+	ok("ficha sobe", await boss_put.call("items/hat_so_dela", card) == 200)
+	ok("sem o arquivo, espera", await a.sync() == "" and seen.is_empty() and not a.save.owned.has("hat/so_dela"))
+	ok("arquivo sobe", await boss_put.call("files/" + sha, {"data": {"bytesValue": Marshalls.raw_to_base64(pic)}}) == 200)
+	ok("regra: outra pessoa não vê o arquivo", (await eve._http(DB + DOCS + "gifts/" + a.uid + "/files/" + sha, HTTPClient.METHOD_GET, null, true)).code == 403)
+	a.save.coins += 2; ok("item chega", await a.sync() == "" and seen.size() == 1 and a.save.owned.has("hat/so_dela") and a.save.coins == 422)
+	ok("item entra no catálogo dela", load("res://scripts/shop.gd").item("hat", "so_dela").name == "Só dela" and Made.image("hat", "so_dela") != null)
+	var back := _device("a"); Made.items = {}; back._load(); ok("continua ao reabrir sem internet", Made.has("hat", "so_dela")); back.free()
+	ok("arquivo trocado não entra", not Made.store(sha, "outra coisa".to_utf8_buffer()))
+	await adm._http(DB + DOCS + "gifts/" + a.uid + "/items/hat_so_dela", HTTPClient.METHOD_DELETE, null, true); await a.sync()
+	ok("item retirado", not Made.has("hat", "so_dela") and not a.save.owned.has("hat/so_dela") and DirAccess.get_files_at(Made.folder).is_empty())
+	# moedas de presente
+	var cash := func(id: String, n: int) -> int: return await boss_put.call("coins/" + id, {"n": {"integerValue": str(n)}, "msg": {"stringValue": "para você"}, "at": {"timestampValue": "2026-12-24T00:00:00Z"}})
+	var mine := {"fields": {"n": {"integerValue": "5"}, "at": {"timestampValue": "2026-12-24T00:00:00Z"}}}
+	ok("regra: moedas para si", (await eve._http(DB + DOCS + "gifts/" + eve.uid + "/coins/x", HTTPClient.METHOD_PATCH, mine, true)).code == 403)
+	ok("regra: moedas negativas", await cash.call("neg", -5) == 403)
+	seen.clear(); await b.sync(); ok("moedas sobem", await cash.call("um", 1000) == 200); a.lose = true
+	ok("moedas com a resposta perdida", await a.sync() == "OFFLINE"); ok("chegam uma vez", await a.sync() == "" and a.save.coins == 1422 and seen.size() == 1 and seen[0].n == 1000)
+	await a.sync(); await b.sync(); ok("e não repetem no outro aparelho", a.save.coins == 1422 and b.save.coins == 1422)
+	await cash.call("dois", 500); a.between = func(): await b.sync()
+	ok("dois aparelhos ao mesmo tempo", await a.sync() == "" and a.save.coins == 1922 and b.save.coins == 1922)
+	await cash.call("tres", 100000000); await a.sync(); ok("não passa do teto", a.save.coins == C.RICH); a.save.coins = 420; await a.sync(); await b.sync()
+	ok("admin vê o progresso", (await adm._http(DB + DOCS + "saves/" + a.uid, HTTPClient.METHOD_GET, null, true)).code == 200); ok("mas não grava", (await adm._http(DB + DOCS + "saves/" + a.uid, HTTPClient.METHOD_PATCH, {"fields": C.to_fields(_save({"v": 1, "log": []}))}, true)).code == 403)
 	# sair
 	ok("sai", await a.sign_out() == "" and a.uid == "" and a.save.coins == 300 and a.save.level == 1)
 	ok("volta e recupera", await a.sign_in(mail, "segredo1") == ""); await _idle(a); ok("sem somar de novo", a.save.coins == 420 and a.save.level == 7)
 	# excluir
-	var id: String = a.uid; sh.call(mail + " theme/space oi")
+	var id: String = a.uid; sh.call(mail + " theme/space oi"); await boss_put.call("files/" + sha, {"data": {"bytesValue": "AAAA"}}); await cash.call("fim", 5)
 	ok("exclui", await a.erase() == "" and a.uid == "" and a.save.level == 1)
-	for p in ["saves/" + id, "accounts/" + id, "gifts/" + id + "/items/theme_space"]: ok("apagado: " + p.get_slice("/", 0), (await h._http(DB + DOCS + p, HTTPClient.METHOD_GET, null, true)).code == 404)
+	for p in ["saves/" + id, "accounts/" + id, "gifts/" + id + "/items/theme_space", "gifts/" + id + "/files/" + sha, "gifts/" + id + "/coins/fim"]: ok("apagado: " + p.get_slice("/", 0), (await h._http(DB + DOCS + p, HTTPClient.METHOD_GET, null, true)).code == 404)
 	ok("conta não existe mais", await a.sign_in(mail, "segredo1") != "")
 	b._token = ""; ok("outro aparelho percebe", await b.sync() != "" and b.expired and b.save.level == 7)
 	for n in ["a", "b", "eve", "adm", "dono"]: if FileAccess.file_exists("user://teste_conta_%s.cfg" % n): DirAccess.remove_absolute("user://teste_conta_%s.cfg" % n)

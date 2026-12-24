@@ -8,10 +8,12 @@ const PIX := 0.125         # grade do kit arcade
 const CANDY := [Color("ff5d8f"), Color("ffd23f"), Color("3ec7a5"), Color("5aa9ff"), Color("fff6ea")]
 var ps: Array = []
 var kit := "classic"
+var made := {}             # look do efeito feito para a pessoa
 var mms: Array[MultiMesh] = []
 
 func setup(mesh: Mesh, id := "classic") -> void:
 	kit = id
+	if Made.has("fx", id): kit = "made"; made = Made.look("fx", id)
 	mms = [_multi(mesh)]; multimesh = mms[0]; material_override = _plastic(0.35); custom_aabb = AABB(Vector3(-30, -5, -30), Vector3(60, 30, 60))
 	match kit:
 		"bubble":
@@ -23,6 +25,8 @@ func setup(mesh: Mesh, id := "classic") -> void:
 		"star":
 			_layer(star(5, .56, .16), _flat()); _layer(star(4, .17, .02), _flat(), false)
 		"arcade": _layer(BoxMesh.new(), _plastic(.8))
+		"made":
+			var a := Made.image("fx", id); var m := _flat(); m.albedo_texture = a; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; var q := QuadMesh.new(); q.size = Vector2(1, a.get_height() / float(a.get_width())) if a else Vector2.ONE; _layer(q, m, false)
 
 func _multi(mesh: Mesh) -> MultiMesh:
 	var k := MultiMesh.new(); k.transform_format = MultiMesh.TRANSFORM_3D; k.use_colors = true
@@ -84,6 +88,14 @@ func out(at: Vector3, dir: Vector3, col: Color, n: int, power := 1.0, spread := 
 				if randf() < .35: _add(_p(2, p, v * .5, Vector3.ZERO, col.lightened(.65), randf_range(.35, .6), randf_range(.4, .8), {"g": 4.0, "e": "glint", "r": Vector3(.38, 0, 0)}))
 			"arcade":
 				_add(_p(1, p, v, Vector3.ZERO, [col, col, col.lightened(.3), col.darkened(.2), Color.WHITE].pick_random(), PIX * [1, 1, 2, 2, 3].pick_random(), randf_range(.7, 1.3), {"e": "pixel", "r": Vector3.ZERO}))
+			"made":
+				if randf() < .35: continue   # o desenho é maior que farelo: menos deles
+				_add(_made(p, Vector3(v.x, randf_range(1.5, 4.0), v.z) if made.get("float", false) else v * .9, col, randf_range(.42, .72), randf_range(.9, 1.6), true))
+
+func _made(p: Vector3, v: Vector3, col: Color, s: float, life: float, spin: bool) -> Dictionary:
+	var up: bool = made.get("float", false)
+	return _p(1, p, v, Vector3(0, 0, randf_range(-2.5, 2.5) if spin else 0.0), col.lightened(randf_range(.05, .3)) if made.get("tint", false) else Color.WHITE, s * clampf(float(made.get("size", 1.0)), .3, 2.5), life,
+		{"g": -2.0 if up else 15.0, "d": 1.8 if up else 0.0, "e": "pop" if up else "", "r": Vector3(.38 - PI / 2, 0, randf_range(-.4, .4))})
 
 ## Rastro: um passo atrás da peça segurada, rente ao fundo, para não tapar as vizinhas.
 func trail(at: Vector3, col: Color) -> void:
@@ -94,6 +106,7 @@ func trail(at: Vector3, col: Color) -> void:
 		"candy":
 			for k in 2: _add(_p(3, p + Vector3(randf_range(-.12, .12), .4, randf_range(-.12, .12)), j * 5 + Vector3.UP * .6, Vector3.ONE * randf_range(-6, 6), Color.WHITE.lerp(col, randf_range(0, .3)), randf_range(.06, .1), randf_range(.5, .95), {"g": 9.0, "f": .06}))
 			if randf() < .3: _add(_p(1, p + Vector3.UP * .4, j * 6 + Vector3.UP, Vector3.ONE * randf_range(-6, 6), CANDY.pick_random(), .16, randf_range(.5, .9), {"g": 9.0, "f": .08}))
+		"made": if randf() < .5: _add(_made(p + Vector3.UP * .15, j * 4 + Vector3.UP * .4, col, randf_range(.24, .38), randf_range(.5, .9), false))
 		"star": _add(_p(2, p + Vector3.UP * .15, j, Vector3.ZERO, col.lightened(randf_range(.4, .8)), randf_range(.25, .5), randf_range(.35, .7), {"g": 0.0, "e": "glint", "r": Vector3(.38, 0, 0)}))
 		"arcade": _add(_p(1, p + Vector3.UP * .1, Vector3.ZERO, Vector3.ZERO, col.lightened(randf_range(.05, .3)), PIX * [1, 2].pick_random(), randf_range(.3, .6), {"g": 0.0, "e": "pixel", "r": Vector3.ZERO}))
 

@@ -4,11 +4,13 @@ extends Control
 var ps: Array = []
 var kind := "petal"
 var fade := 1.0
+var art: Texture2D        # desenho que cai nos temas feitos para uma pessoa
+var big := 1.0
 func _init(n := 14) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT); mouse_filter = Control.MOUSE_FILTER_IGNORE; _fill(n)
 ## Troca o que cai; não mexe em nada se já estiver assim.
-func dress(k: String, n: int, f := 1.0) -> void:
-	fade = f
+func dress(k: String, n: int, f := 1.0, a: Texture2D = null, size_by := 1.0) -> void:
+	fade = f; art = a; big = size_by
 	if k != kind or n != ps.size(): kind = k; ps.clear(); _fill(n)
 func _fill(n: int) -> void:
 	for i in n:
@@ -36,6 +38,7 @@ func _draw() -> void:
 		"rain": for p in ps: var o := Vector2(p.x * size.x, p.y * size.y); draw_line(o, o + Vector2(.06, -1) * p.s, Color(p.c, .38 * fade), 3.0, true)
 		"sprinkle": _sprinkles()
 		"star": _stars()
+		"art": for p in ps: var s: Vector2 = Vector2(1, art.get_height() / float(art.get_width())) * p.s * 2.6 * big; draw_set_transform(Vector2(p.x * size.x, p.y * size.y), sin(p.a) * .5); draw_texture_rect(art, Rect2(-s / 2, s), false, Color(1, 1, 1, .92 * fade))
 		_: _petals()
 	draw_set_transform(Vector2.ZERO)
 func _petals() -> void:

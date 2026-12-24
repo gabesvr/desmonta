@@ -190,9 +190,11 @@ class Badge extends Control:
 	func _draw() -> void:
 		var c := Vector2(50, 50)
 		if kind == "theme":
-			var s: Array = SKY.get(id, SKY.classic); draw_circle(c, 48, Color(s[0]), true, -1, true); _cap(c, 48, .05, Color(s[1])); _cap(c, 48, .5, Color(s[2]))
-		elif kind != "hat": draw_circle(c, 48, Color(TINT.get(id, "2a7de1")), true, -1, true)
+			var own = Made.look("theme", id).get("sky"); var s: Array = own if own is Array and own.size() == 3 else SKY.get(id, SKY.classic); draw_circle(c, 48, Color(s[0]), true, -1, true); _cap(c, 48, .05, Color(s[1])); _cap(c, 48, .5, Color(s[2]))
+		elif kind != "hat": draw_circle(c, 48, Made.color(Made.look(kind, id).get("color", TINT.get(id, "2a7de1")), Color("2a7de1")), true, -1, true)
 		if kind != "fx": return
+		var own := Made.image("fx", id)
+		if own: var s := Vector2(own.get_width(), own.get_height()) * 62.0 / maxi(own.get_width(), own.get_height()); draw_texture_rect(own, Rect2(c - s / 2, s), false); return
 		var w := Color.WHITE
 		match id:
 			"bubble": draw_arc(Vector2(42, 56), 20, 0, TAU, 40, w, 6, true); draw_arc(Vector2(68, 32), 11, 0, TAU, 30, w, 5, true)

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src file: 'self'; img-src blob: data:; media-src blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com http://127.0.0.1:9199 http://127.0.0.1:8181">
+<title>Desmonta! Presentes</title>
+<!-- Abre direto do computador (firebase/painel.sh). A senha é digitada aqui, vai só para o login do Firebase e não fica guardada. -->
+<style>
+  @font-face { font-family: Bagel; src: url(../assets/fonts/BagelFatOne-Regular.ttf); }
+  @font-face { font-family: Nunito; src: url(../assets/fonts/Nunito.ttf); font-weight: 200 1000; }
+  :root { color-scheme: light; --ink: #123f4a; --soft: #4b6d75; --aqua: #8fd9cb; --pale: #e3f5f1; --paper: #fbfffd; --red: #d8322a; --plum: #4a2140; --gift: #2a7de1; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--aqua); color: var(--ink); font: 500 17px/1.45 Nunito, sans-serif; }
+  h1, h2 { font-family: Bagel, Nunito, sans-serif; font-weight: 400; line-height: 1.1; margin: 0; }
+  h1 { font-size: 34px; } h2 { font-size: 26px; overflow-wrap: anywhere; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  input, select, textarea { width: 100%; padding: 11px 14px; border: 2px solid #9fc4bf; border-radius: 10px; background: #fff; }
+  textarea { resize: vertical; min-height: 76px; }
+  label { display: block; font-weight: 700; } label > * { margin-top: 5px; font-weight: 500; }
+  button { cursor: pointer; border: 0; border-radius: 10px; padding: 11px 18px; font-weight: 800; background: var(--pale); }
+  button:hover { filter: brightness(.96); } button:disabled { opacity: .5; cursor: default; }
+  .go { background: var(--red); color: #fff; font: 400 21px Bagel, Nunito; padding: 15px 22px; box-shadow: 0 5px 0 #97201a; }
+  .go:active { transform: translateY(4px); box-shadow: 0 1px 0 #97201a; }
+  .link { background: none; padding: 4px 6px; text-decoration: underline; font-weight: 700; }
+  #enter { max-width: 420px; margin: 0 auto; padding: 12vh 24px 40px; display: grid; gap: 18px; }
+  #enter p { margin: 0; }
+  #app { display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; min-height: 100vh; }
+  #people { padding: 26px 22px; display: flex; flex-direction: column; gap: 16px; height: 100vh; position: sticky; top: 0; }
+  #people header { display: flex; justify-content: space-between; align-items: end; }
+  #list { list-style: none; margin: 0; padding: 0 4px 20px; overflow-y: auto; flex: 1; }
+  #list button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0 14px; text-align: left; background: none; padding: 11px 14px; font-weight: 500; border-radius: 0; border-bottom: 1px solid #5fb3a5; }
+  #list button[aria-pressed=true] { background: var(--paper); border-radius: 10px; border-color: transparent; }
+  #list b { overflow-wrap: anywhere; } #list .n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 800; } #list small { color: #24535c; font-size: 15px; }
+  #work { background: var(--paper); padding: 30px clamp(22px, 4vw, 56px) 60px; }
+  #work > div { max-width: 660px; } #person > * + * { margin-top: 22px; }
+  .facts { margin: 6px 0 0; color: var(--soft); }
+  .tabs { display: flex; gap: 6px; border-bottom: 3px solid var(--pale); }
+  .tabs button { background: none; border-radius: 10px 10px 0 0; padding: 10px 16px; } .tabs button[aria-selected=true] { background: var(--ink); color: #fff; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  #drop { border: 3px dashed #7fb8ae; border-radius: 14px; padding: 26px; text-align: center; background: var(--pale); } #drop.over { background: var(--aqua); }
+  /* o presente é um bloco do jogo dentro da bandeja */
+  #pick { background: #fff; }
+  #tray { background: var(--plum); border-radius: 18px; padding: 44px 30px 30px; }
+  #brick { position: relative; background: var(--gift); color: #fff; border-radius: 12px; padding: 22px 24px; box-shadow: 0 9px 0 color-mix(in srgb, var(--gift) 68%, #000); display: flex; gap: 20px; align-items: center; min-height: 118px; }
+  #brick::before { content: ''; position: absolute; left: 22px; right: 22px; top: -14px; height: 14px; background: linear-gradient(90deg, var(--gift) 67%, transparent 67%) 0 0 / 66px 100% round; filter: brightness(1.14); }
+  #brick img { max-width: 130px; max-height: 130px; flex: none; } #brick strong { display: block; font: 400 27px/1.15 Bagel, Nunito; } #brick span { overflow-wrap: anywhere; }
+  #brick.sent { animation: out .65s ease-in forwards; }
+  @keyframes out { 25% { transform: translateY(6px) scale(.98); } to { transform: translateY(-260px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { #brick.sent { animation: none; } }
+  #given { list-style: none; margin: 8px 0 0; padding: 0; } #given li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid #d5e8e4; }
+  .say { min-height: 26px; font-weight: 700; } .say.bad { color: #a81c15; }
+  @media (max-width: 860px) { #app { grid-template-columns: 1fr; } #people { height: auto; position: static; } #list { max-height: 42vh; } }
+</style>
+</head>
+<body>
+<form id="enter">
+  <h1>Desmonta! Presentes</h1>
+  <p>Entre com a conta de administrador para ver os jogadores e enviar presentes.</p>
+  <label>E-mail<input id="mail" type="email" autocomplete="username" required></label>
+  <label>Senha<input id="pass" type="password" autocomplete="current-password" required></label>
+  <button class="go">Entrar</button>
+  <p class="say bad" id="enterSay" role="alert"></p>
+</form>
+<div id="app" hidden>
+  <section id="people" aria-label="Jogadores">
+    <header><h1 id="count">Jogadores</h1><button class="link" id="again">Atualizar</button></header>
+    <input id="find" type="search" placeholder="Procurar pelo e-mail" aria-label="Procurar pelo e-mail">
+    <ul id="list"></ul>
+  </section>
+  <main id="work">
+    <div id="none"><h2>Escolha um jogador</h2><p>A lista mostra quem tem conta com e-mail confirmado. Quem joga sem conta não aparece.</p></div>
+    <div id="person" hidden>
+      <div><h2 id="who"></h2><p class="facts" id="facts"></p></div>
+      <div class="tabs" role="tablist"><button role="tab" data-tab="coins">Moedas</button><button role="tab" data-tab="shop">Item da loja</button><button role="tab" data-tab="made">Item feito para a pessoa</button></div>
+      <div data-pane="coins"><label>Quantidade<input id="n" type="number" min="1" max="100000000" step="1" value="500"></label></div>
+      <div data-pane="shop"><label>Item<select id="item"></select></label></div>
+      <div data-pane="made"><div id="drop"><p id="dropSay" style="margin:0 0 12px">Arraste aqui o arquivo .presente</p><button id="pick" type="button">Escolher arquivo</button><input id="file" type="file" accept=".presente" hidden></div></div>
+      <label>Recado<textarea id="msg" maxlength="200" placeholder="Aparece no jogo quando a pessoa abrir o presente"></textarea></label>
+      <div id="tray"><div id="brick"><img id="pic" alt="" hidden><div><strong id="what"></strong><span id="note"></span></div></div></div>
+      <audio id="hear" controls hidden></audio>
+      <div class="row"><button class="go" id="send"></button><button id="no" hidden>Cancelar</button></div>
+      <p class="say" id="say" role="status"></p>
+      <div><h2>Presentes desta pessoa</h2><ul id="given"></ul></div>
+    </div>
+  </main>
+</div>
+<script>
+const EMU = new URLSearchParams(location.search).has('emu');   // testes, contra o emulador
+const KEY = 'AIzaSyAn_DK0RYXGMRyP775Md1cLm-CJLvIsnTQ', DOCS = 'projects/desmonta-jogo/databases/(default)/documents/';
+const AUTH = (EMU ? 'http://127.0.0.1:9199/' : 'https://') + 'identitytoolkit.googleapis.com/v1/accounts:', TOKEN = (EMU ? 'http://127.0.0.1:9199/' : 'https://') + 'securetoken.googleapis.com/v1/token', DB = (EMU ? 'http://127.0.0.1:8181' : 'https://firestore.googleapis.com') + '/v1/';
+// os mesmos itens de scripts/shop.gd (tests/shop.gd confere)
+const SHOP = { theme: { sakura: 'Sakura', lofi: 'Noite lofi', candy: 'Doceria', space: 'Espaço' }, hat: { laco: 'Laço', bone: 'Boné', oculos: 'Óculos', fones: 'Fones', coroa: 'Coroa' },
+  fx: { bubble: 'Bolhas', candy: 'Doce', star: 'Estrelas', arcade: 'Arcade' }, song: { lofi: 'Lofi', caixinha: 'Caixinha', '8bit': '8-bit', festa: 'Festa', mine: 'Minha música' } };
+const KIND = { theme: 'Tema', hat: 'Mascote', fx: 'Efeito', song: 'Música', coins: 'Moedas' }, COLOR = { coins: '#b06a00', theme: '#2a7de1', hat: '#c93a7c', fx: '#8a4de0', song: '#117f8b' }, NEED = { theme: [], hat: ['img'], fx: ['img'], song: ['song'] };
+const $ = i => document.getElementById(i), num = n => n.toLocaleString('pt-BR');
+let token = '', refresh = '', until = 0, people = [], who = null, tab = 'coins', pack = null, asking = false, busy = false, urls = [];
+
+const WHY = { INVALID_LOGIN_CREDENTIALS: 'E-mail ou senha não conferem.', INVALID_PASSWORD: 'E-mail ou senha não conferem.', EMAIL_NOT_FOUND: 'E-mail ou senha não conferem.', PERMISSION_DENIED: 'Esta conta não é de administrador.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Muitas tentativas. Espere alguns minutos.' };
+async function call(url, method = 'GET', body, signed = true) {
+  if (signed && Date.now() > until - 60000) keep(await call(TOKEN + '?key=' + KEY, 'POST', { grant_type: 'refresh_token', refresh_token: refresh }, false));
+  let r; try { r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', ...(signed && { Authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body) }); }
+  catch (e) { throw Error('Sem conexão com o servidor. Confira a internet.'); }
+  let j = await r.json().catch(() => ({})); if (Array.isArray(j) && j[0]?.error) j = j[0];
+  if (!r.ok) { const e = j.error || {}, c = String(e.message || '').split(' ')[0]; throw Error(WHY[c] || WHY[e.status] || 'O servidor recusou (' + (e.status || r.status) + ').'); }
+  return j;
+}
+function keep(j) { token = j.idToken || j.id_token; refresh = j.refreshToken || j.refresh_token; until = Date.now() + 1000 * (j.expiresIn || j.expires_in); }
+async function all(path, mask = '') { const out = []; let page = ''; do { const j = await call(DB + DOCS + path + '?pageSize=300' + mask + (page && '&pageToken=' + encodeURIComponent(page))); out.push(...(j.documents || [])); page = j.nextPageToken; } while (page); return out; }
+const last = d => d.name.split('/').pop(), int = v => Number(v?.integerValue || 0), str = v => v?.stringValue || '';
+
+async function load() {
+  const [acc, saves] = await Promise.all([all('accounts'), all('saves', '&mask.fieldPaths=level&mask.fieldPaths=coins&mask.fieldPaths=stars')]);
+  const by = Object.fromEntries(saves.map(d => [last(d), d]));
+  people = acc.map(d => { const s = by[last(d)], f = s?.fields || {}; return { id: last(d), mail: str(d.fields.email), level: int(f.level), coins: int(f.coins), stars: Object.values(f.stars?.mapValue?.fields || {}).reduce((a, v) => a + int(v), 0), at: s ? new Date(s.updateTime) : 0 }; }).sort((a, b) => b.at - a.at);
+  $('count').textContent = people.length === 1 ? '1 jogador' : num(people.length) + ' jogadores'; list();
+  if (who) { who = people.find(p => p.id === who.id) || null; who ? facts() : ($('person').hidden = true, $('none').hidden = false); }
+}
+function list() {
+  const q = $('find').value.trim().toLowerCase(), hit = people.filter(p => p.mail.toLowerCase().includes(q));
+  $('list').replaceChildren(...hit.map(p => {
+    const b = document.createElement('button'), m = document.createElement('b'), c = document.createElement('span'), s = document.createElement('small'), l = document.createElement('small');
+    m.textContent = p.mail; c.className = 'n'; c.textContent = 'Fase ' + p.level; s.textContent = p.at ? 'Jogou em ' + p.at.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'Ainda sem progresso'; l.className = 'n'; l.textContent = num(p.coins) + ' moedas';
+    b.append(m, c, s, l); b.setAttribute('aria-pressed', who?.id === p.id); b.onclick = () => choose(p); const li = document.createElement('li'); li.append(b); return li; }));
+  if (!hit.length) $('list').textContent = people.length ? 'Nenhum e-mail com esse texto.' : 'Ninguém com e-mail confirmado ainda.';
+}
+function facts() { $('who').textContent = who.mail; $('facts').textContent = `Fase ${who.level}, ${num(who.stars)} estrelas e ${num(who.coins)} moedas`; }
+function choose(p) { if (busy) return; who = p; $('none').hidden = true; $('person').hidden = false; facts(); list(); say(''); show(); given(); }
+function say(t, bad) { $('say').textContent = t; $('say').className = 'say' + (bad ? ' bad' : ''); }
+
+/// O presente montado agora, ou null se falta algo.
+function gift() {
+  if (tab === 'coins') { const n = Number($('n').value); return Number.isInteger(n) && n > 0 && n <= 1e8 ? { kind: 'coins', n, name: num(n) + (n === 1 ? ' moeda' : ' moedas') } : null; }
+  if (tab === 'shop') { const [kind, id] = $('item').value.split('/'); return { kind, id, name: SHOP[kind][id] }; }
+  return pack;
+}
+function show() {
+  asking = false; const g = gift(), pic = tab === 'made' && pack?.files.img || tab === 'made' && pack?.files.sky, song = tab === 'made' && pack?.files.song;
+  document.querySelectorAll('[data-pane]').forEach(e => e.hidden = e.dataset.pane !== tab); document.querySelectorAll('[data-tab]').forEach(e => e.setAttribute('aria-selected', e.dataset.tab === tab));
+  $('brick').style.setProperty('--gift', g ? COLOR[g.kind] : '#8b6f85'); $('brick').className = '';
+  $('what').textContent = !g ? (tab === 'made' ? 'Nenhum arquivo escolhido' : 'Digite de 1 a 100 milhões') : g.kind === 'coins' ? g.name : KIND[g.kind] + ': ' + g.name; $('note').textContent = $('msg').value;
+  urls.forEach(URL.revokeObjectURL); urls = []; const link = b => { const u = URL.createObjectURL(new Blob([b])); urls.push(u); return u; };
+  $('pic').hidden = !pic; if (pic) $('pic').src = link(pic); $('hear').hidden = !song; if (song) $('hear').src = link(song); else $('hear').removeAttribute('src');
+  $('send').textContent = 'Enviar presente'; $('send').disabled = !g || busy; $('no').hidden = true;
+}
+async function open(f) {
+  try {
+    if (f.size > 6e6) throw 0; const j = JSON.parse(await f.text()), files = {};
+    if (!NEED[j.kind] || !/^[a-z0-9_]{1,40}$/.test(j.id) || SHOP[j.kind][j.id] || typeof j.name !== 'string' || j.name.length > 40 || typeof j.look !== 'object') throw 0;
+    for (const k in j.files) { files[k] = Uint8Array.from(atob(j.files[k]), c => c.charCodeAt(0)); if (files[k].length > 9e5) throw 0; }
+    if (NEED[j.kind].some(k => !files[k])) throw 0;
+    pack = { kind: j.kind, id: j.id, name: j.name, look: JSON.stringify(j.look), files }; $('dropSay').textContent = f.name; say('');
+  } catch (e) { pack = null; $('dropSay').textContent = 'Arraste aqui o arquivo .presente'; say('Este arquivo não é um presente válido. Escolha um que termine em .presente.', true); }
+  show();
+}
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+async function send() {
+  const g = gift(), to = who; if (!g || !to || busy) return;
+  if (!asking) { asking = true; $('send').textContent = 'Confirmar envio'; $('no').hidden = false; say(`Enviar ${g.kind === 'coins' ? g.name : KIND[g.kind].toLowerCase() + ' ' + g.name} para ${to.mail}?`); return; }
+  busy = true; $('send').disabled = true; $('no').hidden = true; say('Enviando...');
+  const base = DB + DOCS + 'gifts/' + to.id + '/', s = v => ({ stringValue: v }), f = { msg: s($('msg').value.trim()), at: { timestampValue: new Date().toISOString() } };
+  try {
+    if (g.kind === 'coins') await call(base + 'coins/' + crypto.randomUUID(), 'PATCH', { fields: { ...f, n: { integerValue: String(g.n) } } });
+    else {
+      Object.assign(f, { kind: s(g.kind), id: s(g.id) });
+      if (g.files) {   // primeiro os arquivos, por último a ficha: o jogo nunca vê um item pela metade
+        const refs = [];
+        for (const k in g.files) { const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', g.files[k]))].map(x => x.toString(16).padStart(2, '0')).join(''); await call(base + 'files/' + h, 'PATCH', { fields: { data: { bytesValue: b64(g.files[k]) } } }); refs.push(s(k + ':' + h)); }
+        Object.assign(f, { name: s(g.name), look: s(g.look), files: { arrayValue: { values: refs } } });
+      }
+      await call(base + 'items/' + g.kind + '_' + g.id, 'PATCH', { fields: f });
+    }
+    busy = false; asking = false; $('brick').className = 'sent'; $('msg').value = ''; say('Enviado para ' + to.mail + '. Chega quando a pessoa abrir o jogo.'); setTimeout(show, 1100); given();
+  } catch (e) { busy = false; show(); say(e.message, true); }
+}
+async function given() {
+  const p = who, ul = $('given'); ul.textContent = 'Carregando...';
+  try {
+    const [items, coins] = await Promise.all([all('gifts/' + p.id + '/items'), all('gifts/' + p.id + '/coins')]); if (who !== p) return;
+    const row = (text, undo, label) => { const li = document.createElement('li'), t = document.createElement('span'), b = document.createElement('button'); t.textContent = text; b.textContent = label; b.className = 'link'; let sure = false;
+      b.onclick = async () => { if (!sure) { sure = true; b.textContent = 'Confirmar'; return; } b.disabled = true; try { await undo(); say('Presente retirado.'); } catch (e) { say(e.message, true); } given(); }; li.append(t, b); return li; };
+    const drop = async d => { const refs = (d.fields.files?.arrayValue?.values || []).map(v => str(v).split(':')[1]); await call(DB + d.name, 'DELETE');
+      const used = items.filter(o => o !== d).flatMap(o => (o.fields.files?.arrayValue?.values || []).map(v => str(v).split(':')[1])); for (const h of refs) if (!used.includes(h)) await call(DB + DOCS + 'gifts/' + p.id + '/files/' + h, 'DELETE'); };
+    ul.replaceChildren(...coins.map(d => row(num(int(d.fields.n)) + ' moedas, ainda não recebidas', () => call(DB + d.name, 'DELETE'), 'Cancelar')),
+      ...items.map(d => { const k = str(d.fields.kind), i = str(d.fields.id); return row(KIND[k] + ': ' + (str(d.fields.name) || SHOP[k]?.[i] || i), () => drop(d), 'Retirar'); }));
+    if (!ul.children.length) ul.textContent = 'Nenhum item. Moedas já recebidas não ficam na lista.';
+  } catch (e) { ul.textContent = e.message; }
+}
+
+$('enter').onsubmit = async e => {
+  e.preventDefault(); const b = e.submitter || $('enter').querySelector('.go'); b.disabled = true; $('enterSay').textContent = '';
+  try { keep(await call(AUTH + 'signInWithPassword?key=' + KEY, 'POST', { email: $('mail').value.trim(), password: $('pass').value, returnSecureToken: true }, false)); await load(); $('pass').value = ''; $('enter').hidden = true; $('app').hidden = false; $('find').focus(); }
+  catch (x) { $('enterSay').textContent = x.message; } b.disabled = false;
+};
+for (const k in SHOP) { const o = document.createElement('optgroup'); o.label = KIND[k]; for (const i in SHOP[k]) o.append(new Option(SHOP[k][i], k + '/' + i)); $('item').append(o); }
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { if (busy) return; tab = b.dataset.tab; say(''); show(); });
+$('n').oninput = $('item').onchange = $('msg').oninput = () => { say(''); show(); }; $('find').oninput = list; $('send').onclick = send; $('no').onclick = () => { say(''); show(); };
+$('again').onclick = async () => { $('again').disabled = true; try { await load(); if (who) given(); } catch (e) { say(e.message, true); } $('again').disabled = false; };
+$('pick').onclick = () => $('file').click(); $('file').onchange = () => { if ($('file').files[0]) open($('file').files[0]); $('file').value = ''; };
+for (const t of ['dragover', 'dragleave', 'drop']) addEventListener(t, e => { e.preventDefault(); $('drop').classList.toggle('over', t === 'dragover'); if (t === 'drop' && who && !busy && e.dataTransfer.files[0]) { tab = 'made'; open(e.dataTransfer.files[0]); } });
+</script>
+</body>
+</html>

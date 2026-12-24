@@ -1,6 +1,6 @@
 class_name Shop
 ## Catálogo da lojinha e o que está em uso. Item novo é uma linha aqui.
-## Tudo é só visual ou sonoro. gift = exclusivo: só aparece para quem ganhou.
+## Tudo é só visual ou sonoro. gift = exclusivo: só aparece para quem ganhou. Os feitos para uma pessoa ficam em Made.
 const KINDS := {"theme": "Temas", "hat": "Mascote", "fx": "Efeitos", "song": "Músicas"}
 static var ITEMS := {
 	"theme": [{"id": "classic", "name": "Clássico", "price": 0}, {"id": "sakura", "name": "Sakura", "price": 400}, {"id": "lofi", "name": "Noite lofi", "price": 600},
@@ -16,7 +16,7 @@ static var ITEMS := {
 static var trying := {}
 
 static func item(kind: String, id: String) -> Dictionary:
-	for i in ITEMS[kind]: if i.id == id: return i
+	for i in ITEMS[kind] + Made.of(kind): if i.id == id: return i
 	return ITEMS[kind][0]
 
 static func owns(kind: String, id: String) -> bool:
@@ -24,7 +24,7 @@ static func owns(kind: String, id: String) -> bool:
 
 ## O que aparece na loja (os exclusivos, só para quem ganhou).
 static func list(kind: String) -> Array:
-	return ITEMS[kind].filter(func(i): return not i.get("gift", false) or owns(kind, i.id))
+	return (ITEMS[kind] + Made.of(kind)).filter(func(i): return not i.get("gift", false) or owns(kind, i.id))
 
 ## id que vale agora, contando a prévia.
 static func now(kind: String) -> String:

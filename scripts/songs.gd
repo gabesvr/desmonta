@@ -81,6 +81,7 @@ func _left() -> void: near = null; stop(); if layer: _end(false)
 ## O som de cada item; null se não abrir.
 func _stream(id: String) -> AudioStream:
 	if id == "mine": return _mine()
+	if Made.has("song", id): return Made.song(id)
 	var path := "res://assets/sfx/win.wav" if id == "classic" else "res://assets/songs/%s.ogg" % id
 	return load(path) if ResourceLoader.exists(path) else null
 

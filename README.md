@@ -89,6 +89,7 @@ tools/assets.sh --sem-icones && godot --headless --import
 | `scripts/songs.gd` | músicas de vitória e "Minha música" |
 | `scripts/update.gd` | aviso de versão nova |
 | `scripts/cloud.gd`, `scripts/account.gd` | conta, progresso na nuvem e a tela de entrar |
+| `scripts/made.gd` | itens feitos para uma pessoa, baixados como presente |
 | `scripts/extras/` | chave, tapete, caixote e casca tripla |
 
 ## Créditos

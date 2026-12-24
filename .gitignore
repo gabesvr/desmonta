@@ -7,3 +7,5 @@ build/
 *.jks
 *.blend1
 __pycache__/
+presentes/
+firebase/*.log

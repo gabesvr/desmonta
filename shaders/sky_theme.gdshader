@@ -3,7 +3,12 @@ render_mode unshaded, shadows_disabled;
 // Céu do menu dos temas da lojinha. Medidas em larguras de tela; y conta a partir de baixo.
 // O texto do rodapé é escuro e o título das fases é claro: embaixo é sempre claro, em cima nunca.
 #include "res://shaders/theme.gdshaderinc"
-uniform int style = 1;          // 1 sakura, 2 noite lofi, 3 doceria, 4 espaço
+uniform int style = 1;          // 1 sakura, 2 noite lofi, 3 doceria, 4 espaço, 5 feito para uma pessoa
+uniform sampler2D art : filter_linear_mipmap, repeat_disable;
+uniform bool drawn = false;     // tem imagem; sem ela, valem as três cores
+uniform vec4 high = vec4(1.0);
+uniform vec4 mid = vec4(1.0);
+uniform vec4 low = vec4(1.0);
 uniform float top = 0.0;        // recorte da tela no alto, em larguras
 
 vec3 sakura(vec2 p, float h) {
@@ -79,6 +84,9 @@ vec3 space(vec2 p, float h) {
 }
 void fragment() {
 	float h = VIEWPORT_SIZE.y / VIEWPORT_SIZE.x; vec2 p = vec2(SCREEN_UV.x, (1.0 - SCREEN_UV.y) * h); vec3 c;
-	if (style == 1) c = sakura(p, h); else if (style == 2) c = lofi(p, h); else if (style == 3) c = candy(p, h); else c = space(p, h);
+	if (style == 5) {
+		c = mix(mix(high.rgb, mid.rgb, smoothstep(0.0, 0.55, SCREEN_UV.y)), low.rgb, smoothstep(0.5, 1.0, SCREEN_UV.y));
+		if (drawn) c = texture(art, cover(SCREEN_UV, h, vec2(textureSize(art, 0)))).rgb;
+	} else if (style == 1) c = sakura(p, h); else if (style == 2) c = lofi(p, h); else if (style == 3) c = candy(p, h); else c = space(p, h);
 	ALBEDO = seen(c, OUTPUT_IS_SRGB);
 }

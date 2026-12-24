@@ -11,6 +11,8 @@ const PROJECT := "desmonta-jogo"
 const KEY := "AIzaSyAn_DK0RYXGMRyP775Md1cLm-CJLvIsnTQ"   # chave web, pública: quem protege são as regras
 const PAGE := "https://desmonta-jogo.web.app/"
 const EVERY := 30.0
+const RICH := 100000000   # o servidor não aceita mais moedas que isto
+const KEPT := ["uid", "email", "verified", "synced", "gifts", "made", "news", "provider", "_refresh", "_base", "_pending"]
 const PARTS := ["level", "stars", "coins", "boosters", "owned", "using"]
 var on := ON
 var file := FILE
@@ -24,6 +26,8 @@ var expired := false      # a sessão caiu: joga-se pelo aparelho e pede para en
 var synced := 0           # hora da última sincronização
 var gifts := {}           # "tipo/id" -> true
 var news := []            # presentes que a pessoa ainda não viu
+var made := []            # fichas dos itens feitos para ela
+var _cash := []           # moedas de presente à espera: [{kind, id, n, msg}]
 var provider := ""        # password ou google.com
 var skip := false         # sem internet: joga nesta sessão sem entrar
 var _refresh := ""
@@ -89,7 +93,7 @@ static func merge(base: Dictionary, here: Dictionary, there: Dictionary, price :
 	for k in here.owned:
 		if there.owned.has(k) and not base.owned.has(k): coins += price.call(k)   # comprado nos dois: devolve um
 		out.owned[k] = true
-	out.coins = maxi(coins, 0)
+	out.coins = clampi(coins, 0, RICH)
 	for b in there.boosters.merged(here.boosters): out.boosters[b] = maxi(there.boosters.get(b, 0) + here.boosters.get(b, 0) - base.boosters.get(b, 0), 0)
 	for k in here.using: if here.using[k] != base.using.get(k): out.using[k] = here.using[k]
 	return out
@@ -166,16 +170,17 @@ func _erase() -> String:
 	var e := await _fresh_token()
 	if e != "": return e
 	if Time.get_unix_time_from_system() - float(claims(_token).get("auth_time", 0)) > 240.0: return "LOGIN_AGAIN"
-	var r := await _http(db_url + _docs() + "gifts/" + uid + "/items?pageSize=300", HTTPClient.METHOD_GET, null, true)
-	if r.code != 200: return _err(r)
-	var w := []
-	for d in r.data.get("documents", []): w.append({"delete": d.name})
+	var w := []; var r := {}
+	for part in ["items", "coins", "files"]:
+		r = await _http(db_url + _docs() + "gifts/" + uid + "/" + part + "?pageSize=300&mask.fieldPaths=id", HTTPClient.METHOD_GET, null, true)
+		if r.code != 200: return _err(r)
+		for d in r.data.get("documents", []): w.append({"delete": d.name})
 	for c in ["saves/", "accounts/"]: w.append({"delete": _docs() + c + uid})
 	r = await _http(db_url + _docs().trim_suffix("/") + ":commit", HTTPClient.METHOD_POST, {"writes": w}, true)
 	return _err(r) if r.code != 200 else _err(await _post(auth_url + "delete", {"idToken": _token}))
 
 func _forget() -> void:
-	uid = ""; email = ""; verified = false; expired = false; synced = 0; gifts = {}; news = []; provider = ""; _put = ""; _refresh = ""; _token = ""; _until = 0; _base = {}; _pending = {}
+	uid = ""; email = ""; verified = false; expired = false; synced = 0; gifts = {}; made = []; Made.keep([]); _cash = []; news = []; provider = ""; _put = ""; _refresh = ""; _token = ""; _until = 0; _base = {}; _pending = {}
 	_keep()
 	for k in fresh(): save.set(k, fresh()[k])
 	save.runs = {}; save.last = 0
@@ -233,6 +238,8 @@ func _sync() -> String:
 	e = await _get_gifts()
 	if e != "": return e
 	for turn in 4:
+		if turn > 0: e = await _get_gifts()   # outro aparelho pode ter recebido as moedas
+		if e != "": return e
 		var r := await _http(db_url + _docs() + "saves/" + uid, HTTPClient.METHOD_GET, null, true)
 		if r.code != 200 and r.code != 404: return _err(r)
 		var there := fresh(); var log := []; var when := {"exists": false}
@@ -241,20 +248,25 @@ func _sync() -> String:
 			if log.has(_pending.id): _landed()
 			_pending = {}; _keep()
 		var here := snap(); var doc := merge(_base, here, there, price_of)
-		if doc == there and r.code == 200:
+		if _cash.is_empty() and doc == there and r.code == 200:
 			_apply(doc); _base = doc; _keep(); return await _put_email()
 		var id := Crypto.new().generate_random_bytes(8).hex_encode()
-		_pending = {"id": id, "here": here, "doc": doc}; _keep()
+		# a gravação que soma as moedas apaga o presente: ou acontecem as duas coisas, ou nenhuma
+		var drops := []
+		for g in _cash: doc.coins = mini(doc.coins + g.n, RICH); drops.append({"delete": _docs() + "gifts/" + uid + "/coins/" + g.id, "currentDocument": {"exists": true}})
+		_pending = {"id": id, "here": here, "doc": doc, "cash": _cash.duplicate()}; _keep()
 		var f := doc.duplicate(); f.v = 1; f.log = (log + [id]).slice(-20)
-		r = await _http(db_url + _docs().trim_suffix("/") + ":commit", HTTPClient.METHOD_POST, {"writes": [{"update": {"name": _docs() + "saves/" + uid, "fields": to_fields(f)}, "currentDocument": when}]}, true)
+		r = await _http(db_url + _docs().trim_suffix("/") + ":commit", HTTPClient.METHOD_POST, {"writes": [{"update": {"name": _docs() + "saves/" + uid, "fields": to_fields(f)}, "currentDocument": when}] + drops}, true)
 		if r.code == 200: _landed(); _pending = {}; _keep(); return await _put_email()
-		if not _err(r) in ["FAILED_PRECONDITION", "ALREADY_EXISTS", "ABORTED"]: return _err(r)
+		if not _err(r) in ["FAILED_PRECONDITION", "ALREADY_EXISTS", "ABORTED", "NOT_FOUND"]: return _err(r)
 	return "BUSY"
 
 ## A nuvem recebeu _pending.doc: soma por cima o que se jogou durante o envio.
 func _landed() -> void:
 	var now := merge(_pending.here, snap(), _pending.doc, price_of)
 	_base = _pending.doc; _apply(now)
+	var got: Array = _pending.get("cash", []); _cash = []
+	if not got.is_empty(): news.append_array(got); gifted.emit(got)
 
 func _clean(d: Dictionary) -> Dictionary:
 	var out := {}
@@ -266,13 +278,26 @@ func _clean(d: Dictionary) -> Dictionary:
 func _get_gifts() -> String:
 	var r := await _http(db_url + _docs() + "gifts/" + uid + "/items?pageSize=300", HTTPClient.METHOD_GET, null, true)
 	if r.code != 200: return _err(r)
-	var got := {}; var fresh_ones := []; var clean := snap()
+	var got := {}; var fresh_ones := []; var own := []
 	for d in r.data.get("documents", []):
 		var g := from_fields(d.fields); var k: String = g.kind + "/" + g.id
+		if g.has("look"):   # feito para ela: só vale depois de baixar tudo
+			for h in Made.missing(g):
+				var f := await _http(db_url + _docs() + "gifts/" + uid + "/files/" + h, HTTPClient.METHOD_GET, null, true)
+				if f.code == 0: return "OFFLINE"
+				if f.code == 200: Made.store(h, Marshalls.base64_to_raw(f.data.fields.data.bytesValue))
+			if not Made.add(g): continue
+			own.append(g)
 		got[k] = true
 		if not gifts.has(k): fresh_ones.append(g)
-	news = news.filter(func(g): return got.has(g.kind + "/" + g.id)) + fresh_ones
-	if got != gifts: gifts = got; _apply(clean); _keep()
+	news = news.filter(func(g): return g.kind == "coins" or got.has(g.kind + "/" + g.id)) + fresh_ones
+	if got != gifts: var clean := snap(); gifts = got; _apply(clean); _keep()
+	if own != made: made = own; _keep()
+	Made.keep(own.map(func(g): return g.kind + "/" + g.id))
+	r = await _http(db_url + _docs() + "gifts/" + uid + "/coins?pageSize=100", HTTPClient.METHOD_GET, null, true)
+	if r.code != 200: return _err(r)
+	_cash = []
+	for d in r.data.get("documents", []): var g := from_fields(d.fields); _cash.append({"kind": "coins", "id": d.name.get_file(), "n": int(g.n), "msg": g.get("msg", "")})
 	if not fresh_ones.is_empty(): gifted.emit(fresh_ones)
 	return ""
 
@@ -287,13 +312,14 @@ func _put_email() -> String:
 
 func _keep() -> void:
 	var c := ConfigFile.new()
-	for k in ["uid", "email", "verified", "synced", "gifts", "news", "provider", "_refresh", "_base", "_pending"]: c.set_value("c", k, get(k))
+	for k in KEPT: c.set_value("c", k, get(k))
 	if c.save(file + ".tmp") == OK: DirAccess.rename_absolute(file + ".tmp", file)
 
 func _load() -> void:
 	var c := ConfigFile.new()
 	if c.load(file) != OK: return
-	for k in ["uid", "email", "verified", "synced", "gifts", "news", "provider", "_refresh", "_base", "_pending"]: set(k, c.get_value("c", k, get(k)))
+	for k in KEPT: set(k, c.get_value("c", k, get(k)))
+	for g in made: Made.add(g)
 
 func _docs() -> String: return "projects/" + PROJECT + "/databases/(default)/documents/"
 

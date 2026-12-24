@@ -36,6 +36,7 @@ func play(n: String, pitch := 1.0, db := 0.0) -> void:
 
 ## Som do kit no lugar do clássico; o kit tem um "shred" só, então os três viram três tons.
 func _kit(id: String, n: String, pitch: float, db: float) -> void:
+	if Made.has("fx", id): id = str(Made.look("fx", id).get("base", "star"))
 	if not KITS.has(id): _play("star" if n == "note" else n, pitch, db); return
 	if n.begins_with("shred"): pitch *= {"shred1": .94, "shred3": 1.06}.get(n, 1.0); n = "shred"
 	_play(id + "_" + n, pitch, db + KITS[id][n])

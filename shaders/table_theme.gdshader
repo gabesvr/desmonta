@@ -2,7 +2,12 @@ shader_type spatial;
 render_mode specular_disabled;
 // Mesa dos temas da lojinha. O placar é escrito em azul-escuro no alto: ali a mesa é sempre clara.
 #include "res://shaders/theme.gdshaderinc"
-uniform int style = 1;          // 1 sakura, 2 noite lofi, 3 doceria, 4 espaço
+uniform int style = 1;          // 1 sakura, 2 noite lofi, 3 doceria, 4 espaço, 5 feito para uma pessoa
+uniform sampler2D art : filter_linear_mipmap, repeat_disable;
+uniform bool drawn = false;     // tem imagem; sem ela, valem as três cores
+uniform vec4 high = vec4(1.0);
+uniform vec4 mid = vec4(1.0);
+uniform vec4 low = vec4(1.0);
 uniform float top = 0.0;        // recorte da tela no alto, em larguras
 varying vec3 lp;
 void vertex() { lp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -44,7 +49,10 @@ vec3 space(vec2 s, float h) {
 }
 void fragment() {
 	float h = VIEWPORT_SIZE.y / VIEWPORT_SIZE.x; vec2 s = vec2(SCREEN_UV.x, SCREEN_UV.y * h); vec3 c;
-	if (style == 1) c = sakura(lp.xz); else if (style == 2) c = lofi(lp.xz, s); else if (style == 3) c = candy(lp.xz); else c = space(s, h);
+	if (style == 5) {
+		c = mix(mix(high.rgb, mid.rgb, smoothstep(0.0, 0.55, SCREEN_UV.y)), low.rgb, smoothstep(0.5, 1.0, SCREEN_UV.y));
+		if (drawn) c = texture(art, cover(SCREEN_UV, h, vec2(textureSize(art, 0)))).rgb;
+	} else if (style == 1) c = sakura(lp.xz); else if (style == 2) c = lofi(lp.xz, s); else if (style == 3) c = candy(lp.xz); else c = space(s, h);
 	c = seen(c, OUTPUT_IS_SRGB);
 	if (style == 4) { ALBEDO = vec3(0.0); EMISSION = c; } else ALBEDO = c;   // no espaço não há mesa para receber sombra
 	ROUGHNESS = 1.0;

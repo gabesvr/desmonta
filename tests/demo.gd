@@ -48,6 +48,16 @@ func run(w: String) -> void:
 			s.open("song"); s.choose("festa"); s.open("fx"); s.choose("star"); await wait(1.1); m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(.2); print("VOLTAR 2: previa=%s tocando=%s mascote=%s" % [Shop.trying, Songs.p.playing, is_instance_valid(m.mascot)])
 			await wait(2.5); print("AMOSTRAS soltas=%d" % m.get_children().filter(func(c): return c is Board).size())
 			for e in ["", ".cfg", ".tmp"]: if FileAccess.file_exists("user://teste_musica" + e): DirAccess.remove_absolute("user://teste_musica" + e)
+		"gifts":   # com o emulador ligado e os presentes já enviados a presente@example.com; sem nenhum, só cria a conta
+			Made.folder = "user://teste_presentes/"; m.home(); await wait(.5); await Cloud.google_token(JSON.stringify({"sub": "presente", "email": "presente@example.com", "email_verified": true})); await wait(4.0)
+			print("CHEGOU moedas=%d presentes=%s" % [Save.coins, Cloud.gifts.keys()]); m.home(); await wait(1.2)
+			for q in 8:
+				if m.pop == null: break
+				await shot("gift_%d" % q); m._close(); await wait(.3); m.news(); await wait(.9)
+			for g in Cloud.made: Shop.use(g.kind, g.id)
+			m.home(); await wait(1.5); await shot("made_home"); m.shop(); await wait(1.0); var s: ShopScreen = m.screen.get_child(0)
+			for g in Cloud.made: s.open(g.kind); await wait(.3); s.choose(g.id); await wait(.9); s.scroll.scroll_vertical = 9999; await wait(.2); await shot("made_" + g.kind); if g.kind == "song": print("MUSICA tocando=%s" % Songs.p.playing)
+			await run("5")
 		"account":   # só com o emulador: firebase/testar.sh telas
 			var send := func(b: Node, t: String): for x in b.find_children("*", "Button", true, false): if x.text == t and x.is_visible_in_tree(): x.pressed.emit(); return
 			m.home(); await wait(1.0); await shot("acc_in"); var s: AccountScreen = m.screen.get_child(0); s.submit(); await wait(.2); await shot("acc_bad"); s.turn("forgot"); await wait(.2); await shot("acc_forgot")
