@@ -1,18 +1,18 @@
 class_name Themes
 ## Visual do tema em uso: mesa, fundo do menu, bandeja e o que cai na tela. "classic" devolve o jogo como sempre foi.
 ## Cada tema é uma pintura em domínio público (assets/art, preparada por tools/pinturas.sh) que se mexe pelas próprias pinceladas.
-## center, pan, horizon, move, swell, still, surge e shine estão explicados em shaders/theme.gdshaderinc; veil e haze clareiam a mesa.
+## center, pan, horizon, move, still, shore, lake, wind, pace e shine estão explicados em shaders/theme.gdshaderinc; veil e haze clareiam a mesa.
 ## tray = [parede, piso, piso] normal, difícil e muito difícil; n = quantos caem no menu.
 const LOOKS := {
 	"sakura": {"art": "amendoeira", "center": .42, "pan": .16, "horizon": 0.0, "move": [.004, .004, .0, .0034], "shine": 0.0, "veil": "e4f4f2", "haze": .34,
 		"fall": "blossom", "n": 20, "tray_style": 3, "tray": [["d9c39a", "1f5661", "27646f"], ["c9ab84", "34427e", "3e4e8f"], ["b98f86", "5a2347", "692c54"]]},
-	"lofi": {"art": "rodano", "center": .5, "pan": .2, "horizon": .49, "move": [.014, .012, .0026, 0.0], "swell": [.0015, .009, 13.0, 1.3], "shine": .75, "veil": "c3d3e6", "haze": .30,
+	"lofi": {"art": "rodano", "center": .5, "pan": .2, "horizon": .49, "move": [.013, .006, 0.0, 0.0], "lake": 1.0, "shore": [.70, .46, .78, .8], "shine": .8, "veil": "c3d3e6", "haze": .30,
 		"fall": "fire", "n": 18, "tray_style": 2, "tray": [["5b3a28", "16293f", "1c334d"], ["5b3a28", "173f45", "1d4c53"], ["4a2830", "3a1a3c", "472249"]]},
-	"candy": {"art": "trigo", "center": .66, "pan": .1, "horizon": .72, "move": [.026, .010, 0.0, .0016], "swell": [.004, .011, 11.0, 1.5], "shine": 0.0, "veil": "fdf3d6", "haze": .30,
+	"candy": {"art": "trigo", "center": .66, "pan": .1, "horizon": .72, "move": [.028, .008, 0.0, 0.0], "wind": .011, "pace": .13, "shine": 0.0, "veil": "fdf3d6", "haze": .30,
 		"fall": "chaff", "n": 20, "tray_style": 1, "tray": [["d6a94e", "24503f", "2c5d4a"], ["d6a94e", "27437a", "30508c"], ["d0924a", "6a2a24", "7a342c"]]},
-	"space": {"art": "estrelada", "center": .5, "pan": .2, "horizon": .72, "move": [.046, .008, 0.0, 0.0], "swell": [.007, .003, 8.0, .8], "shine": .45, "veil": "cfdcf5", "haze": .28,
+	"space": {"art": "estrelada", "center": .5, "pan": .2, "horizon": .72, "move": [.044, .007, 0.0, 0.0], "pace": .17, "shine": .6, "veil": "cfdcf5", "haze": .28,
 		"fall": "star", "n": 16, "tray_style": 1, "tray": [["d9ac45", "1b2f6b", "233a7d"], ["d9ac45", "15505a", "1b5e69"], ["c98f3e", "46205f", "542a70"]]},
-	"wave": {"art": "onda", "center": .4, "pan": .2, "horizon": .5, "move": [.003, .012, 0.0, 0.0], "swell": [.015, .017, 8.0, 1.25], "still": [.63, .72, .13, .12], "surge": .012, "shine": 0.0, "veil": "fbf3e2", "haze": .36,
+	"wave": {"art": "onda", "center": .4, "pan": .2, "horizon": 0.0, "move": [.0, .024, 0.0, 0.0], "pace": .2, "still": [.63, .70, .10, .09], "shine": 0.0, "veil": "fbf3e2", "haze": .36,
 		"fall": "foam", "n": 24, "tray_style": 4, "tray": [["23262e", "1d3f6e", "244a7f"], ["23262e", "1d5a62", "246a73"], ["3a1f24", "7a2f2a", "8b3a33"]]},
 }
 static var mats := {}   # "sky/sakura" -> material
@@ -27,8 +27,9 @@ static func _paint(m: ShaderMaterial, kind: String, id: String) -> void:
 	if LOOKS.has(id):
 		m.set_shader_parameter("art", load("res://assets/art/%s.webp" % l.art)); m.set_shader_parameter("flow", load("res://assets/art/%s_fluxo.png" % l.art))
 		for k in ["center", "pan", "horizon", "shine", "haze"]: m.set_shader_parameter(k, l[k])
-		for k in ["swell", "still"]: var v: Array = l.get(k, [0, 0, 0, 0]); m.set_shader_parameter(k, Vector4(v[0], v[1], v[2], v[3]))
-		m.set_shader_parameter("surge", l.get("surge", 0.0))
+		for k in ["still", "shore"]: var v: Array = l.get(k, [0, 0, 0, 0]); m.set_shader_parameter(k, Vector4(v[0], v[1], v[2], v[3]))
+		for k in ["lake", "wind"]: m.set_shader_parameter(k, l.get(k, 0.0))
+		m.set_shader_parameter("pace", l.get("pace", .11))
 		m.set_shader_parameter("move", Vector4(l.move[0], l.move[1], l.move[2], l.move[3])); m.set_shader_parameter("veil", Color(l.veil)); m.set_shader_parameter("drawn", true); m.set_shader_parameter("alive", true); return
 	var c: Array = l.get(kind, []) if l.get(kind) is Array else []; var art := Made.image("theme", id, kind); var spare := [Color("7f86ec"), Color("ffb7c6"), Color("ffe9d6")]
 	m.set_shader_parameter("drawn", art != null); m.set_shader_parameter("art", art)

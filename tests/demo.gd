@@ -62,10 +62,12 @@ func run(w: String) -> void:
 				var mv: Array = m.plan[0]; var full: Array = m.levels[44].sol; m.levels[44].sol = [mv, mv]; await play(45, 0, 1); m.levels[44].sol = full; await wait(2.2)
 			m.game(100); await wait(2.5)
 			for i in ["wave", "space", "lofi"]: Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); m.toys.root.visible = false; await wait(5.0)
+		"viva":   # vídeo das pinturas, com --write-movie
+			for i in ["lofi", "space", "wave", "candy"]: Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); m.toys.root.visible = false; await wait(7.0)
 		"ondas":   # o movimento das pinturas: quatro momentos de cada uma
-			for i in ["wave", "space", "lofi", "candy"]:
-				Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); await wait(1.0)
-				for q in 4: await wait(.8); await shot("ondas_%s_%d" % [i, q])
+			for i in ["lofi", "space", "wave", "candy"]:
+				Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); m.toys.root.visible = false; await wait(1.0)
+				for q in 4: await wait(1.1); await shot("ondas_%s_%d" % [i, q])
 		"shopthemes":   # cada tema com o céu do início e com a mesa
 			m.shop(); await wait(.6); var s: ShopScreen = m.screen.get_child(0)
 			for i in Shop.list("theme"):

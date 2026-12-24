@@ -21,10 +21,14 @@ uniform float center = 0.5;     // parte da pintura no meio da tela
 uniform float pan = 0.0;        // quanto a vista passeia para os lados
 uniform float horizon = 1.0;    // altura que separa céu e chão na pintura
 uniform vec4 move = vec4(0.0);  // corrente no céu, corrente no chão, reflexo na água, balanço
-uniform vec4 swell = vec4(0.0); // onda que caminha: altura no céu, altura no chão, ondas por tela, velocidade
-uniform vec4 still = vec4(0.0); // o que fica parado no meio da onda: centro (xy) e raio (zw)
-uniform float surge = 0.0;      // o mar inteiro avança e recua
-uniform float shine = 0.0;      // estrelas e luzes pulsando
+uniform vec4 still = vec4(0.0); // o que fica parado: centro (xy) e raio (zw)
+uniform vec4 shore = vec4(0.0); // água do horizonte até a margem: altura, começo e fim do trecho reto, inclinação dos lados
+uniform float lake = 0.0;       // força da água: ondinhas que chegam, reflexos que se partem, brilhos
+uniform float wind = 0.0;       // rajadas que passam pelo chão
+uniform float pace = 0.11;      // pressa da tinta que corre
+uniform float shine = 0.0;      // estrelas e luzes, cada uma no seu ritmo
+// quanto uma luz está acesa: respira devagar e às vezes tremula
+float lamp(float id, float t) { return 0.6 * noise(vec2(id * 37.0, t * 0.8)) + 0.4 * noise(vec2(id * 91.0 + 5.0, t * 3.1)); }
 
 // a pintura cobre a tela sem esticar; uv com y para baixo, h = altura da tela em larguras, soft = desfoque
 vec3 painting(vec2 uv, float h, float t, float soft) {
@@ -34,15 +38,26 @@ vec3 painting(vec2 uv, float h, float t, float soft) {
 	uv += 0.5; if (!alive) return texture(art, uv, soft).rgb;
 	float ground = smoothstep(horizon - 0.02, horizon + 0.02, uv.y);
 	uv += move.w * vec2(sin(t * 0.7 + uv.y * 5.0), sin(t * 0.9 + uv.x * 7.0));
-	uv.x += move.z * ground * (sin(uv.y * 190.0 + t * 2.1) + 0.6 * sin(uv.y * 83.0 - t * 1.4));
-	// cada ponto gira num círculo, como a água de verdade, e a crista anda para a direita; uma onda menor vai por cima
-	float amp = mix(swell.x, swell.y, ground); if (still.z > 0.0) amp *= smoothstep(0.6, 1.7, length((uv - still.xy) / still.zw));
-	float p1 = uv.x * swell.z + uv.y * swell.z * 0.45 - t * swell.w, p2 = uv.x * swell.z * 2.3 - uv.y * swell.z * 0.9 - t * swell.w * 1.7;
-	uv = 0.5 + (uv - 0.5) * (1.0 - 3.0 * max(swell.x, swell.y));
-	uv -= amp * (vec2(cos(p1), sin(p1)) + 0.35 * vec2(cos(p2), sin(p2)));
-	uv.x -= surge * amp / max(max(swell.x, swell.y), 0.0001) * sin(t * swell.w * 0.5) * (1.0 - 0.6 * uv.y);
-	vec3 f = texture(flow, uv).rgb; vec2 d = (f.rg * 2.0 - 1.0) * mix(move.x, move.y, ground);
-	float a = fract(t * 0.11 + noise(uv * 5.0)), b = fract(a + 0.5);   // duas levas de tinta que se revezam
+	vec2 at = uv; float wet = 0.0, far = 0.0, row = 0.0;
+	if (lake > 0.0) {   // perto do horizonte as ondinhas são finas e lentas; perto da margem, largas
+		wet = ground * smoothstep(0.03, -0.03, uv.y - shore.x - shore.w * max(max(shore.y - uv.x, uv.x - shore.z), 0.0));
+		far = clamp((uv.y - horizon) / (1.0 - horizon), 0.0, 1.0); row = log(far + 0.10) * 26.0;
+		float n1 = noise(vec2(uv.x * 11.0 + t * 0.15, row - t * 0.9)) - 0.5, n2 = noise(vec2(uv.x * 31.0 - t * 0.2, row * 2.3 - t * 1.7)) - 0.5;
+		uv += lake * wet * mix(0.35, 1.0, far) * vec2(n1 * 0.030 + n2 * 0.016, n2 * 0.007);
+	}
+	if (wind > 0.0) { float gust = smoothstep(0.35, 0.8, noise(vec2(uv.x * 2.2 - t * 0.45, uv.y * 2.0 + t * 0.08))); uv += wind * ground * gust * vec2(0.6 + 0.4 * sin(t * 2.6 + uv.x * 23.0 + uv.y * 11.0), 0.35 * sin(t * 3.1 + uv.x * 31.0)); }
+	vec3 f = texture(flow, uv).rgb; vec2 d = (f.rg * 2.0 - 1.0) * mix(move.x, move.y, ground) * (1.0 - 0.8 * wet);
+	if (still.z > 0.0) d *= smoothstep(0.6, 1.5, length((at - still.xy) / still.zw));
+	float a = fract(t * pace + noise(uv * 5.0)), b = fract(a + 0.5);   // duas levas de tinta que se revezam
 	vec3 c = mix(texture(art, uv - d * (a - 0.5), soft).rgb, texture(art, uv - d * (b - 0.5), soft).rgb, abs(1.0 - 2.0 * a));
-	return c * (1.0 + shine * f.b * (0.35 + 0.65 * sin(t * 1.5 + noise(uv * 7.0) * 25.0)));
+	// na água a luz é a do lampião de cima: mesma coluna, mesmo ritmo
+	if (shine * f.b > 0.004) {   // só onde há luz: é a parte cara
+		float on; if (at.y > horizon - 0.06) on = lamp(at.x * 0.6, t); else { vec2 g = at * 7.0, q = floor(g), e = fract(g); e = e * e * (3.0 - 2.0 * e); on = mix(mix(lamp(h2(q), t), lamp(h2(q + vec2(1, 0)), t), e.x), mix(lamp(h2(q + vec2(0, 1)), t), lamp(h2(q + vec2(1, 1)), t), e.x), e.y); }
+		c *= 1.0 + shine * f.b * (on * 2.6 - 0.75); c += shine * f.b * f.b * smoothstep(0.55, 0.9, on) * vec3(0.30, 0.24, 0.08);
+	}
+	if (lake > 0.0) {
+		float crest = noise(vec2(at.x * 24.0, row * 1.8 - t * 1.6)), spark = smoothstep(0.66, 0.86, crest);
+		c *= 1.0 + lake * wet * (crest - 0.5) * 0.5; c += lake * wet * spark * (f.b * vec3(0.55, 0.42, 0.12) + vec3(0.05, 0.07, 0.10));
+	}
+	return c;
 }
