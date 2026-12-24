@@ -1,7 +1,7 @@
 class_name Board
 extends Node3D
 ## O tabuleiro 3D: monta a fase, recebe o dedo e anima tudo.
-signal touched
+signal touched(i: int)
 signal scored(world: Vector3, col: Color, cells: int)
 signal cleared
 signal changed             # algo mudou de lugar: hora de guardar a partida
@@ -175,7 +175,7 @@ func press(g: Vector2) -> void:
 	var i := at(g)
 	if i < 0: return
 	if picking: picked.emit(i); return
-	touched.emit()
+	touched.emit(i)
 	if lg.frozen(i):
 		Sfx.play("locked"); Save.buzz(15); wiggle(views[i].root)
 		if lg.chained(i): Chave.show_holder(self, i)
@@ -193,6 +193,25 @@ func release() -> void:
 	t.tween_property(r, "rotation", Vector3.ZERO, .16); t.tween_method(func(x): views[i].mat.set_shader_parameter("glow", x), 1.0, 0.0, .18)
 	r.scale = Vector3(1.05, .86, 1.05); t.tween_property(r, "scale", Vector3.ONE, .28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Sfx.play("drop", randf_range(.95, 1.1), -4); changed.emit()
+
+## Contorno do lugar onde a peça i deve ficar, visível por cima de tudo.
+func outline(i: int, at: Vector2i) -> Node3D:
+	var b: Dictionary = lg.blocks[i]; var root := Node3D.new(); add_child(root); root.position = to3(Vector2(at), i, .6); var cells := {}
+	for c in b.s: cells[Vector2i(int(c[0]), int(c[1]))] = true
+	for layer in [[.2, Pal.INK, 20], [.1, Color.WHITE, 21]]:
+		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); var t: float = layer[0] / 2
+		for c in cells:
+			for d in Logic.D:
+				if cells.has(c + d): continue
+				var n := Vector2(d); var s := Vector2(-n.y, n.x); var o := Vector2(c) - Vector2(b.w - 1, b.h - 1) / 2.0 + n * .5
+				var q := [o + n * t + s * (.5 + t), o + n * t - s * (.5 + t), o - n * t - s * (.5 + t), o - n * t + s * (.5 + t)]
+				for k in [0, 1, 2, 0, 2, 3]: st.add_vertex(Vector3(q[k].x, 0, q[k].y))
+		var m := StandardMaterial3D.new(); m.albedo_color = layer[1]; m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; m.no_depth_test = true; m.render_priority = layer[2]
+		inst(st.commit(), m, root).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var w := root.create_tween().set_loops()
+	for z in [1.05, 1.0]: w.tween_property(root, "scale", Vector3.ONE * z, .5).set_trans(Tween.TRANS_SINE)
+	return root
 
 func wiggle(r: Node3D) -> void:
 	var t := create_tween()

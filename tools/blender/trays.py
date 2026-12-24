@@ -3,9 +3,9 @@ from common import *
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 i0, n = map(int, sys.argv[sys.argv.index('--')+1:][:2])
 lista = list(enumerate(json.load(open(root+"/levels/levels.json"))))
-if "--fases" in sys.argv:   # -- 0 1 --fases 81 110 : só as que estão em levels/novas
+if "--fases" in sys.argv:   # -- 0 1 --fases 81 110 : só as que estão em levels/antigas/json
     a, b = map(int, sys.argv[sys.argv.index("--fases")+1:][:2])
-    lista = [(k-1, json.load(open(f"{root}/levels/novas/{k}.json"))) for k in range(a, b+1) if os.path.exists(f"{root}/levels/novas/{k}.json")]
+    lista = [(k-1, json.load(open(f"{root}/levels/antigas/json/{k}.json"))) for k in range(a, b+1) if os.path.exists(f"{root}/levels/antigas/json/{k}.json")]
 for i, l in lista:
     if i % n != i0 or ('--novos' in sys.argv and os.path.exists(f'{root}/assets/models/trays/{i+1}.glb')): continue
     clear(); W, H = l['w'], l['h']; cells = [(x, y) for y in range(H) for x in range(W) if l['cells'][y][x] == '.']

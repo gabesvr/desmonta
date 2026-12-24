@@ -129,6 +129,7 @@ void show(const Lvl&L,int num,int hard,int time,bool last){
   auto cels=[](const char*t,const vector<Cel>&v){if(v.empty())return;printf("],\"%s\":[",t);for(size_t i=0;i<v.size();i++)printf("%s[%d,%d,%d]",i?",":"",v[i].x,v[i].y,v[i].v);};cels("crates",L.crates);cels("mats",L.mats);
   printf("],\"sol\":[");for(size_t i=0;i<L.sol.size();i++)printf("%s[%d,%d,%d,%d]",i?",":"",L.sol[i].b,L.sol[i].x,L.sol[i].y,L.sol[i].g);
   printf("]}%s\n",last?"":",");fflush(stdout);}
+int sorte(){return getenv("SORTE")?atoi(getenv("SORTE")):0;}
 // ---------- fases 41 a 80: em vez de só sortear, melhora a fase aos poucos ----------
 bool mutate(Lvl&L,mt19937&r){
   auto R=[&](int n){return (int)(r()%n);};int n=L.b.size();
@@ -175,7 +176,7 @@ int pack2(double secs,int only){
     auto left=[&]{return secs-chrono::duration<double>(chrono::steady_clock::now()-t0).count();};
     auto layers=[](const Lvl&L){int n=0;for(auto&b:L.b)n+=1+(b.in>=0);return n;};
     auto score=[&](const Lvl&L){int lone=0;for(auto&b:L.b)lone+=b.s.size()==1&&b.c<8;if((int)L.out<layers(L))return -5000.+L.out*20+log2(1.+L.room);double d=L.diff();return -fabs(d-goal)-max(0,L.firstExits-2)*2.-lone*.7;};
-    for(int t=0;t<12;t++)th.emplace_back([&,t]{mt19937 r(77000*num+t);
+    for(int t=0;t<12;t++)th.emplace_back([&,t]{mt19937 r(77000*num+t+1000003*sorte());
       while(left()>0){Lvl cur;bool ok=false;while(!ok&&left()>0){if(!make(sp,r,cur)||!sane(cur))continue;ok=Solver(cur).solve(chk?20000:1500)||!chk;}if(!ok)break;
         double cs=score(cur);auto keep=[&]{lock_guard<mutex> l(mu);tot++;if(cs>bs){bs=cs;best=cur;}};keep();if(chk)continue;
         long stuck=0;auto s0=left();double span=min(secs/3,s0);
@@ -187,7 +188,8 @@ int pack2(double secs,int only){
     int time=chk?(int)ceil((30+best.moves*2.7+best.prep*2.5)/5)*5:(int)ceil((40+best.moves*4.5+best.prep*3.)/5)*5;
     fprintf(stderr,"[%ld] ",tot);show(best,num,hard,time,k==39||only);}
   return 0;}
-// ---------- fases 81 a 200: receita em arquivo, uma linha por fase ----------
+// ---------- fases 41 a 130: receita em arquivo (levels/receita.txt), uma linha por fase ----------
+// fundo=N: no máximo N arrumações seguidas sem sair peça. É o que torna uma fase impossível para gente; passar disso pesa muito.
 // gen SEGUNDOS receita ARQUIVO FASE  (THREADS=n limita os núcleos)
 // linha: "81 mapa=......./......./#....../ nb=12 nc=6 ..."; '.' = chão, '#' = fora
 bool legal(const Lvl&L){
@@ -221,14 +223,14 @@ bool twist(Lvl&L,mt19937&r){   // mexe só nas novidades
   int dx=R(5)-2,dy=R(5)-2;if(!dx&&!dy)return false;for(auto&m:L.mats)if(m.v==c){m.x+=dx;m.y+=dy;if(m.x<0||m.y<0||m.x>=L.W||m.y>=L.H)return false;}
   return true;}
 int pack3(double secs,const char*file,int num){
-  ifstream f(file);string line;Spec sp{};double goal=0;int hard=0,maxfree=2;bool got=false;
+  ifstream f(file);string line;Spec sp{};double goal=0;int hard=0,maxfree=2,fundo=99;bool got=false;
   while(getline(f,line)){istringstream s(line);int k;if(!(s>>k)||k!=num)continue;got=true;string w;
     sp.nb=12;sp.nc=6;sp.fill=.57;sp.big=55;sp.extra=20;
     while(s>>w){size_t e=w.find('=');if(e==string::npos){fprintf(stderr,"nao entendi: %s\n",w.c_str());return 2;}string a=w.substr(0,e),v=w.substr(e+1);double d=atof(v.c_str());
       if(a=="mapa"){string q;istringstream m(v);while(getline(m,q,'/'))sp.m.push_back(q);}
       else if(a=="nb")sp.nb=d;else if(a=="nc")sp.nc=d;else if(a=="fill")sp.fill=d;else if(a=="big")sp.big=d;else if(a=="hook")sp.extra=max(1.,d);else if(a=="nova")sp.nova=d;
       else if(a=="axis")sp.axis=d;else if(a=="ice")sp.ice=d;else if(a=="dbl")sp.dbl=d;else if(a=="lock")sp.lock=d;else if(a=="key")sp.key=d;else if(a=="tri")sp.tri=d;else if(a=="crate")sp.crate=d;else if(a=="mat")sp.mat=d;
-      else if(a=="xadrez")sp.checker=d;else if(a=="goal")goal=d;else if(a=="hard")hard=d;else if(a=="livres")maxfree=d;else{fprintf(stderr,"nao conheco: %s\n",a.c_str());return 2;}}}
+      else if(a=="xadrez")sp.checker=d;else if(a=="goal")goal=d;else if(a=="hard")hard=d;else if(a=="livres")maxfree=d;else if(a=="fundo")fundo=d;else{fprintf(stderr,"nao conheco: %s\n",a.c_str());return 2;}}}
   if(!got||sp.m.empty()){fprintf(stderr,"fase %d nao esta na receita\n",num);return 2;}
   for(auto&q:sp.m)if(q.size()!=sp.m[0].size()){fprintf(stderr,"mapa torto\n");return 2;}
   if(sp.m.size()*sp.m[0].size()>120||sp.nc>8){fprintf(stderr,"mapa ou cores demais\n");return 2;}
@@ -236,9 +238,9 @@ int pack3(double secs,const char*file,int num){
   Lvl best;double bs=-1e9;long tot=0;mutex mu;vector<thread> th;auto t0=chrono::steady_clock::now();size_t cap=chk?20000:15000+(num-41)*200;
   auto left=[&]{return secs-chrono::duration<double>(chrono::steady_clock::now()-t0).count();};
   auto layers=[](const Lvl&L){int n=0;for(auto&b:L.b)n+=1+(b.in>=0)+(b.in2>=0);return n;};
-  auto score=[&](const Lvl&L){int lone=0;for(auto&b:L.b)lone+=b.s.size()==1&&b.c<8;if((int)L.out<layers(L))return -5000.+L.out*20+log2(1.+L.room);return -fabs(L.diff()-goal)-max(0,L.firstExits-maxfree)*2.-lone*.7;};
+  auto score=[&](const Lvl&L){int lone=0;for(auto&b:L.b)lone+=b.s.size()==1&&b.c<8;if((int)L.out<layers(L))return -5000.+L.out*20+log2(1.+L.room);return -fabs(L.diff()-goal)-max(0,L.firstExits-maxfree)*2.-lone*.7-max(0,L.deep-fundo)*25.-(L.firstExits<1&&fundo<99)*3.;};
   int T=getenv("THREADS")?atoi(getenv("THREADS")):12;
-  for(int t=0;t<T;t++)th.emplace_back([&,t]{mt19937 r(77000*num+t);
+  for(int t=0;t<T;t++)th.emplace_back([&,t]{mt19937 r(77000*num+t+1000003*sorte());
     while(left()>0){Lvl cur;bool ok=false;while(!ok&&left()>0){if(!make(sp,r,cur)||!sane(cur)||!spice(sp,r,cur))continue;ok=Solver(cur).solve(chk?20000:1500)||!chk;}if(!ok)break;
       double cs=score(cur);auto keep=[&]{lock_guard<mutex> l(mu);tot++;if(cs>bs){bs=cs;best=cur;}};keep();if(chk)continue;
       long stuck=0;auto s0=left();double span=min(secs/3,s0);

@@ -49,7 +49,7 @@ O jogo não está na Play Store: no Android, abra o APK e permita a instalação
 
 ## Para desenvolver
 
-Feito em **Godot 4.7**, com modelos do **Blender** e contas no **Firebase**. As fases 1 a 80 saem de um gerador em C++ (`tools/gen.cpp`); as 81 a 130 são desenhadas à mão em `levels/desenhos` (o formato está no `LEIA.md` de lá). Todas vêm com uma solução, que os testes conferem.
+Feito em **Godot 4.7**, com modelos do **Blender** e contas no **Firebase**. As fases saem de um gerador em C++ (`tools/gen.cpp`); a receita das 41 a 130 está em `levels/receita.txt`. Todas vêm com uma solução, que os testes conferem.
 
 ```sh
 git clone https://github.com/gabesvr/desmonta.git && cd desmonta
@@ -65,17 +65,14 @@ godot --headless --export-release Windows build/Desmonta-windows.exe
 godot --headless --export-release Linux build/Desmonta-linux.x86_64
 ```
 
-Para desenhar uma fase, crie `levels/desenhos/N.fase` e rode `tools/desenho.sh N N`, que confere a solução e faz a bandeja; `tools/juntar.sh` põe as fases no jogo.
-
-Para mexer nas fases do gerador, edite as tabelas em `tools/gen.cpp` (`sp` para as fases 1 a 40, `pack2` para as 41 a 80) e rode o que segue. O `levels.json` sai só com as 80; depois rode `tools/juntar.sh`:
+Para sortear fases novas (41 a 130), rode o gerador. Ele só aceita fase com solução e já a põe no jogo:
 
 ```sh
-g++ -O3 -march=native -std=c++20 -pthread tools/gen.cpp -o build/gen
-./build/gen 5 > build/pack1.json          # fases 1 a 40
-./build/gen 16 41 > build/pack2.json      # fases 41 a 80
-jq -c -s add build/pack1.json build/pack2.json > levels/levels.json
-tools/assets.sh --sem-icones && godot --headless --import
+tools/fases.sh 82 82 7      # refaz a 82; outro número no fim, outra fase
+tools/fases.sh 41 130 3     # refaz todas, uns 5 minutos
 ```
+
+O que cada fase tem está em `levels/receita.txt`. As 1 a 40 ficam na tabela `sp` de `tools/gen.cpp`.
 
 | Arquivo | O que faz |
 |---|---|

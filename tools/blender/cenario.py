@@ -1,34 +1,30 @@
-# Cenário da Maquete: arcos da fase e a casa da tela inicial (escultura que se desmonta).
+# Cenário da Maquete, no espírito construtivista: disco, anel, viga e esfera. Um só acento de cor, para não confundir com as portas.
 #   blender -b --factory-startup --python-exit-code 1 -P tools/blender/cenario.py
 import sys, os; sys.path.insert(0, os.path.dirname(__file__))
 from common import *
+from mathutils import Matrix
 out = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../assets/models/cenario')); os.makedirs(out, exist_ok=True)
 GESSO, OXIDO, OCRE, COBALTO, VERDE, OSSO, GRAFITE = [(k+.5)/8 for k in range(7)]
-def move(bm, x=0, y=0, z=0): bmesh.ops.translate(bm, vec=(x, y, z), verts=bm.verts[:]); return bm
-def cubo(*a, bev=.02):
-    bm = bmesh.new(); box(bm, *a, bev, 2); return bm
-def arco(x, y, z, w, h, d, r):
-    s = 20; alt = h*.52; p = [(-w/2, 0), (-r, 0)]+[(-r*math.cos(math.pi*i/s), alt+r*math.sin(math.pi*i/s)) for i in range(s+1)]+[(r, 0), (w/2, 0), (w/2, h), (-w/2, h)]
-    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((a, -d/2, b)) for a, b in p]); e = bmesh.ops.extrude_face_region(bm, geom=[f])
+def move(bm, x=0, y=0, z=0, giro=0, tomba=0):
+    if tomba: bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.radians(tomba), 3, 'X'), verts=bm.verts[:])
+    if giro: bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.radians(giro), 3, 'Z'), verts=bm.verts[:])
+    bmesh.ops.translate(bm, vec=(x, y, z), verts=bm.verts[:]); return bm
+def torno(p, seg=64):
+    bm = bmesh.new(); lathe(bm, p, 0, 0, seg); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+def disco(r, h): return torno([(0, h), (r-.04, h), (r, h-.04), (r, 0), (0, 0)])
+def anel(a, b, h): return torno([(a, 0), (a, h-.03), (a+.03, h), (b-.03, h), (b, h-.03), (b, 0), (a, 0)])
+def viga(w, d, h):
+    bm = bmesh.new(); box(bm, -w/2, w/2, -d/2, d/2, 0, h, .02, 2); return bm
+def meia(r, h, s=40):
+    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((r*math.cos(math.pi*i/s), r*math.sin(math.pi*i/s), 0)) for i in range(s+1)]); e = bmesh.ops.extrude_face_region(bm, geom=[f])
     for v in e['geom']:
-        if isinstance(v, bmesh.types.BMVert): v.co.y = d/2
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); return move(bm, x, y, z)
-def escada(x, y, z, n, w, s):
-    bm = bmesh.new()
-    for i in range(n): box(bm, x+i*s-s/2, x+i*s+s/2, y-w/2, y+w/2, z, z+s*(i+1), .012, 1)
-    return bm
-def coluna(x, y, z, r, h, seg=28):
-    bm = bmesh.new(); lathe(bm, [(0, z+h), (r-.03, z+h), (r, z+h-.03), (r, z)], x, y, seg); bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return bm
+        if isinstance(v, bmesh.types.BMVert): v.co.z = h
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); return bm
 def bola(x, y, z, r):
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=18, radius=r); return move(bm, x, y, z)
-# fase: fileira de cinco arcos, de frente para o tabuleiro, e os volumes soltos de baixo
-clear(); join('Arcos', [(arco(x, 0, 0, 1.45, h, .7, .42), GESSO) for x, h in ((-3, 1.5), (-1.5, 2), (0, 1.4), (1.5, 1.9), (3, 1.6))]+[(cubo(-3.9, 3.9, -.6, .5, -.12, .0), GESSO)])
-join('Volumes', [(escada(-3.2, 0, 0, 5, .9, .2), GESSO), (coluna(2.9, .1, 0, .25, 1.0), GESSO), (bola(2.9, .1, 1.27, .28), OXIDO), (coluna(2.2, -.1, 0, .2, .6), GESSO)]); export(out+'/fase.glb')
-# casa: fundo parado e as nove peças, cada uma com a origem no meio da própria base
-clear(); g = [(arco(x, 4.6+.3*(i % 2), 0, 2.15, h, .9, .62), GESSO) for i, (x, h) in enumerate(((-4.4, 5.2), (-2.2, 4.2), (0, 5.8), (2.2, 4.6), (4.4, 5.4)))]
-g += [(escada(-3.3, 1.4, 0, 6, 1.6, .3), GESSO), (escada(2.6, 1.9, 0, 7, 1.6, .32), GESSO), (coluna(3.3, .2, 0, .35, 2.6), GESSO), (coluna(-3.1, -.6, 0, .35, 1.7), GESSO), (bola(3.3, .2, 3.02, .42), OCRE), (bola(-3.1, -.6, 2.06, .36), VERDE)]
-join('Fundo', g)
-B = [(4, 4, .5), (1, 3, 2.4), (3, 1, 1.2), (2, 1, 1), (1, 1, 2.2), (2, 2, .6), (1.4, 1, .8), (1, 2.2, .7), (1, 1, 1)]
-for i, (w, d, h) in enumerate(B): join('Peca%d' % i, [(cubo(-w/2+.015, w/2-.015, -d/2+.015, d/2-.015, 0, h-.02, bev=.035), 0)])
-join('Miudos', [(escada(-.7, -1.45, .48, 4, .9, .2), OSSO)]+[(coluna(1.2+i*.3, -1.5, .48, .09, 1.1, 18), OSSO) for i in range(3)]+[(bola(1.55, .55, .78, .3), OXIDO)]); export(out+'/casa.glb')
+# fase: acima e abaixo do tabuleiro, tudo baixo e deitado
+clear(); join('Alto', [(move(disco(1.15, .16), -2.1, .1), OSSO), (move(anel(.78, .98, .3), 2.2, .25), GESSO), (move(viga(7.2, .13, .13), 0, .1, .3, 9), GRAFITE), (move(viga(.62, .62, .2), .25, .62, 0, 24), GESSO), (bola(-1.55, .3, .5, .3), OXIDO)])
+join('Baixo', [(move(meia(1.0, .18), -2.7, -.5, 0, 24), OSSO), (move(viga(3.0, .1, .1), -2.3, -.1, .24, -24), GRAFITE), (move(anel(.42, .56, .22), 2.9, 0), GESSO), (bola(2.9, 0, .2, .2), OXIDO)]); export(out+'/fase.glb')
+# tela inicial: um sol claro de pé, cortado por uma viga, e um anel no chão
+clear(); join('Fundo', [(move(disco(2.1, .3), .8, 5.2, 2.15, 0, 90), OCRE), (move(viga(15, .16, .16), 0, 4.6, 0), GRAFITE), (move(anel(3.5, 3.72, .1), 0, .1), GRAFITE), (move(viga(.16, .16, 3.3), -2.9, 4.6), GRAFITE), (bola(-2.9, 4.6, 3.5, .3), OXIDO)]); export(out+'/casa.glb')
 print('CENARIO ok')

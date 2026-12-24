@@ -1,8 +1,8 @@
 # Fases 81 a 200: desenhadas à mão
 
-Nada de sorteio. Cada fase é um arquivo `levels/desenhos/N.fase`, pensado por quem desenha: um mapa próprio, uma ideia própria, e nome. `tools/gen.cpp` fez as fases 1 a 80 e não é usado aqui; `tools/conferir.cpp` só prova que o desenho tem solução.
+Nada de sorteio. Cada fase é um arquivo `levels/antigas/desenhos/N.fase`, pensado por quem desenha: um mapa próprio, uma ideia própria, e nome. `tools/gen.cpp` fez as fases 1 a 80 e não é usado aqui; `tools/conferir.cpp` só prova que o desenho tem solução.
 
-    tools/desenho.sh 81 110                 confere, grava levels/novas/N.json e a bandeja 3D
+    tools/desenho.sh 81 110                 confere, grava levels/antigas/json/N.json e a bandeja 3D
     SEM_BANDEJA=1 tools/desenho.sh 81 81    só confere, para ajustar o desenho
 
 Exemplo:

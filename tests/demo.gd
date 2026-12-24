@@ -55,6 +55,17 @@ func run(w: String) -> void:
 			Shop.use("theme", "space"); m.game(5); await wait(2.0); await play(5)
 		"art":   # cada tema no menu e numa fase, em tamanho real
 			for i in Themes.LOOKS: Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); await wait(1.4); await shot("art_%s_home" % i); m.game(97); await wait(3.0); await shot("art_%s_jogo" % i)
+		"vanguarda":   # vídeo, com --write-movie: início, dica guiada e as pinturas andando
+			Save.coins = 1500; m.home(); await wait(5.0); m.game(45); await wait(2.5); m._boost("hint"); await wait(2.6)
+			for q in 3:
+				if not m.plan: break
+				var mv: Array = m.plan[0]; var full: Array = m.levels[44].sol; m.levels[44].sol = [mv, mv]; await play(45, 0, 1); m.levels[44].sol = full; await wait(2.2)
+			m.game(100); await wait(2.5)
+			for i in ["wave", "space", "lofi"]: Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); m.toys.root.visible = false; await wait(5.0)
+		"ondas":   # o movimento das pinturas: quatro momentos de cada uma
+			for i in ["wave", "space", "lofi", "candy"]:
+				Save.owned["theme/" + i] = true; Shop.use("theme", i); m.home(); await wait(1.0)
+				for q in 4: await wait(.8); await shot("ondas_%s_%d" % [i, q])
 		"shopthemes":   # cada tema com o céu do início e com a mesa
 			m.shop(); await wait(.6); var s: ShopScreen = m.screen.get_child(0)
 			for i in Shop.list("theme"):
@@ -106,9 +117,12 @@ func run(w: String) -> void:
 			Save.coins = 300; m.game(45); await wait(3); m._boost("hint"); await wait(.4); print("SEM MOEDA moedas=%d pediu=%s" % [Save.coins, m.wants]); await shot("buyhint0")
 			Save.coins = 1200; m._boost("hint"); m._boost("hint"); await wait(2.5); print("COMPROU moedas=%d guiando=%s mao=%s" % [Save.coins, m.guided, m.hand != null]); await shot("buyhint1")
 			m._boost("hint"); await wait(1.0); print("DE NOVO moedas=%d mao=%s" % [Save.coins, m.hand != null])
-			var steps := 0; var alive: int = m.board.lg.alive
-			while m.board.lg.alive == alive and steps < 9:
-				steps += 1; var mv: Array = m.plan[0]; var full: Array = m.levels[44].sol; m.levels[44].sol = [mv, mv]; await play(45, 0, 1); m.levels[44].sol = full; await wait(1.4); print("PASSO %d moedas=%d vivas=%d guiando=%s mao=%s" % [steps, Save.coins, m.board.lg.alive, m.guided, m.hand != null])
+			var steps := 0;
+			while m.guided and steps < 15:
+				steps += 1; var mv: Array = m.plan[0]; var full: Array = m.levels[44].sol; m.levels[44].sol = [mv, mv]; await play(45, 0, 1); m.levels[44].sol = full; await wait(1.4); await shot("buyhint_p%d" % steps); print("PASSO %d faltam=%d moedas=%d vivas=%d guiando=%s mao=%s" % [steps, m.guides, Save.coins, m.board.lg.alive, m.guided, m.hand != null])
+			m._boost("hint"); await wait(2.5)
+			if m.plan:   # segura a peça da dica: a mão some e o contorno fica
+				var b: Dictionary = m.board.lg.blocks[int(m.plan[0][0])]; m.board.press(Vector2(b.x, b.y) + Vector2(b.s[0]) + Vector2(.5, .5)); await wait(.4); print("SEGURANDO mao=%s contorno=%s" % [m.hand != null, is_instance_valid(m.mark)]); await shot("buyhint_seg"); m.board.release()
 			await shot("buyhint2"); m._boost("hint"); await wait(2.0); print("SEGUNDA moedas=%d" % Save.coins)
 		"tools":
 			m.game(15); await wait(2.3); m._boost("freeze"); await wait(.6); await shot("freeze"); m._boost("hammer"); await wait(.5); await shot("hammer0"); m.board.press(Vector2(m.board.lg.blocks[0].x, m.board.lg.blocks[0].y) + Vector2(m.board.lg.blocks[0].s[0]) + Vector2(.5, .5)); await wait(.47); await shot("hammer1"); await wait(1)

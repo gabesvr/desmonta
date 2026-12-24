@@ -25,9 +25,12 @@ def meia(r, z, s=28): return [(-r*math.cos(math.pi*i/s), z+r*math.sin(math.pi*i/
 def porta(w, h, d, r, z): return prisma([(-w/2, 0), (-r, 0)]+meia(r, z)+[(r, 0), (w/2, 0), (w/2, h), (-w/2, h)], d)
 def anel(r0, r1, z, d): return prisma([(-r1, 0)]+meia(r1, z)+[(r1, 0), (r0, 0)]+meia(r0, z)[::-1]+[(-r0, 0)], d)
 # (malha, x, fundo, altura, cor), de baixo para cima
+def roda(a, b, d):
+    bm = torno([(a, 0), (a, d), (b, d), (b, 0), (a, 0)], 56); bmesh.ops.rotate(bm, matrix=Matrix.Rotation(math.radians(90), 3, "X"), verts=bm.verts[:]); bmesh.ops.translate(bm, vec=(0, d/2, b), verts=bm.verts[:]); return bm
+# as peças 3, 6 e 9 são do jogo e levam o símbolo da cor (scripts/house.gd)
 def casa():
-    P = [(0, 0, 0, 4, 4, .5, 0), (0, 0, .5, 1, 3, 2.4, 2), (1, 0, .5, 3, 1, 1.2, 4), (2, 2, .5, 2, 1, 1, 3), (1, 0, 1.7, 1, 1, 2.2, 8), (0, 0, 3.9, 2, 2, .6, 9), (2.6, .4, 3, 1.4, 1, .8, 3), (0, 1.2, 5, 1, 2.2, .7, 4), (2, 1, 5.1, 1, 1, 1, 2)]
-    return [(cubo(w, d, h), x+w/2-2, 2-y-d/2, z, c) for x, y, z, w, d, h, c in P]
+    return [(tubo(2.35, .4), 0, 0, 0, GR), (cubo(1, 1, 3), -1, .5, .4, CO), (roda(1.0, 1.45, .5), .75, 1.2, .4, OX), (cubo(2, 1, 1), .9, -.9, .4, OC), (cubo(4.4, .9, .4), .5, .5, 3.4, OS),
+        (prisma(meia(1.25, 0), .5), 1.35, .5, 3.8, TE), (cubo(1, 1, 1), -1, .5, 3.8, VE), (tubo(.08, 1.3), -1, .5, 4.8, GR), (bola(.4), -1, .5, 6.1, OX), (cubo(1, 2, .6), -1.0, -1.1, .4, AG)]
 def ponte():
     o = [(cubo(4.6, 3, .4), 0, 0, 0, CO)]+[(cubo(1, 1.5, 2), s*1.6, 0, .4, OS) for s in (-1, 1)]+[(porta(2.2, 2, 1.5, .82, .85), 0, 0, .4, TE), (cubo(4.8, 1.7, .4), 0, 0, 2.4, OX)]
     for s in (-1, 1): o += [(cubo(.9, .9, 1.5), s*1.6, 0, 2.8, OC), (cubo(1.2, 1.2, .3), s*1.6, 0, 4.3, GR), (tubo(.28, .9), s*1.6, 0, 4.6, OS)]

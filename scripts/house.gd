@@ -8,7 +8,7 @@ const LOOP := 7.0
 const EYE := Vector3(0, 12.8, 15)
 var cam := Camera3D.new()
 var back := MeshInstance3D.new()   # o quadro do tema, colado no fundo da câmera
-var scene: Node3D                  # arcos e chão, só no visual padrão
+var scene: Node3D                  # sol, viga e chão, só no visual padrão
 var root := Node3D.new()
 var plaster := ShaderMaterial.new()
 var parts: Array = []
@@ -19,7 +19,7 @@ var drop := 1.0                    # entrada: a escultura nova cai no lugar
 func _ready() -> void:
 	plaster.shader = load("res://shaders/gesso.gdshader"); scene = Node3D.new(); add_child(scene); add_child(root); root.scale = Vector3.ONE * .72; root.position = Vector3(0, 0, .9)
 	var s: Node3D = (load("res://assets/models/cenario/casa.glb") as PackedScene).instantiate(); var o := MeshInstance3D.new()
-	o.mesh = (s.find_child("Fundo") as MeshInstance3D).mesh; o.scale.y = .86; o.material_override = plaster; scene.add_child(o); s.free()
+	o.mesh = (s.find_child("Fundo") as MeshInstance3D).mesh; o.material_override = plaster; scene.add_child(o); s.free()
 	var ground := MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = Vector2(160, 160); ground.mesh = pl; var gm := plaster.duplicate(); gm.set_shader_parameter("plain", true); ground.material_override = gm; scene.add_child(ground)
 	cam.fov = 39.6; add_child(cam); cam.look_at_from_position(EYE, Vector3(0, 1.75, 0))
 	var q := QuadMesh.new(); q.size = Vector2(60, 60); back.mesh = q; back.position.z = -40; back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; cam.add_child(back); cam.make_current()
@@ -35,14 +35,12 @@ func build(id: String) -> void:
 		if own and i > 0: continue   # presente feito para a pessoa: só a base, com o desenho em cima
 		var o := MeshInstance3D.new(); o.mesh = m.mesh; root.add_child(o); var b := m.mesh.get_aabb().size; var w := Vector2(roundf(b.x), roundf(b.z))
 		# o símbolo só cabe onde a peça mede células inteiras
-		var grid := id == "none" and i not in [0, 5] and absf(b.x - w.x) < .1 and absf(b.z - w.y) < .3
+		var grid := id == "none" and i in [3, 6, 9] and absf(b.x - w.x) < .1 and absf(b.z - w.y) < .3
 		o.material_override = Board.brick_mat(Pal.BLOCK[col], Pal.BLOCK[col], false, {"c": col, "w": w.x, "h": w.y} if grid else {})
 		parts.append({"node": o, "at": m.position, "i": i, "tilt": Vector3(sin(i * 5.1), sin(i * 3.7), sin(i * 7.3)) * TILT.get(id, .32)})
 	s.free()
 	if own:
 		var p := Sprite3D.new(); p.texture = own; p.pixel_size = 5.0 / own.get_height(); p.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y; p.position.y = 3.0; root.add_child(p)
-	elif id == "none":
-		var c: Node3D = (load("res://assets/models/cenario/casa.glb") as PackedScene).instantiate(); var o := MeshInstance3D.new(); o.mesh = (c.find_child("Miudos") as MeshInstance3D).mesh; o.material_override = plaster; root.add_child(o); c.free()
 	_process(0)
 
 ## Loja: a escultura inteira dentro de uma área da tela, em pontos da interface.
@@ -51,7 +49,7 @@ func frame(area: Rect2) -> void:
 	var tall := 6.4; var dist := tall * v.y / (area.size.y * 2 * tan(deg_to_rad(cam.fov) / 2)); var mid := Vector3(0, 2.3, 0)
 	cam.look_at_from_position(mid + (EYE - mid).normalized() * dist, mid); cam.v_offset = (area.get_center().y - v.y / 2) / area.size.y * tall
 
-## Tema da loja em uso: a pintura entra no lugar dos arcos.
+## Tema da loja em uso: a pintura entra no lugar do cenário.
 func paint(mat: Material) -> void: scene.visible = mat == null; back.visible = mat != null; back.material_override = mat
 
 func burst() -> void: t = LOOP * .04
