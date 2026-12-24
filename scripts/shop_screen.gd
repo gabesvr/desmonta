@@ -16,6 +16,7 @@ var scroll: ScrollContainer
 var act: HBoxContainer
 var about: PanelContainer
 var view: Button                # tema: alterna entre o céu do início e a mesa da fase
+var ttl: Label
 var on_table := false
 var jump: Tween
 var sheet: PanelContainer
@@ -30,7 +31,7 @@ func _ready() -> void:
 	var top: float = main.safe_top; var bot: float = main.safe_bot
 	stage = Control.new(); stage.set_anchors_preset(Control.PRESET_FULL_RECT); stage.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(stage)
 	main._put(UI.button("", Pal.PAPER, main.home, "back"), Control.PRESET_TOP_LEFT, Vector2(36, 40 + top), self)
-	var ttl := UI.label("Loja", 84, UI.ink())
+	ttl = UI.label("Loja", 84, UI.ink())
 	main._put(ttl, Control.PRESET_CENTER_TOP, Vector2(0, 50 + top), self)
 	main._put(UI.coins(), Control.PRESET_TOP_RIGHT, Vector2(-36, 62 + top), self)
 	sheet = PanelContainer.new(); var sb := UI.box(Pal.PAPER, 56, 0, Vector2(36, 32)); sb.corner_radius_bottom_left = 0; sb.corner_radius_bottom_right = 0; sb.content_margin_bottom = 36 + bot
@@ -90,6 +91,7 @@ func _card(i: Dictionary) -> void:
 
 ## Estado de cada item e o botão grande, depois de tocar, comprar ou trocar.
 func refresh() -> void:
+	UI.over_art(ttl)
 	if gone: return
 	var used: String = Save.using.get(kind, ""); if not Shop.owns(kind, used): used = Shop.ITEMS[kind][0].id
 	for id in cards:
@@ -102,7 +104,7 @@ func refresh() -> void:
 	if not Shop.owns(kind, sel):
 		var miss: int = it.price - Save.coins
 		if miss > 0: _action("Faltam %d moedas" % miss, Pal.AQUA, func(): Sfx.play("locked"))
-		else: _action("Comprar por %d" % it.price, Pal.RED, _buy, "coin.png")
+		else: _action("Comprar por %d" % it.price, Pal.RED, _buy, "coin.svg")
 	elif mine and not Songs.has_mine(): _action("Escolher música", Pal.RED, main.pick_song, "music.svg")
 	else:
 		if sel == used: _action("Em uso", Pal.AQUA, func(): pass)

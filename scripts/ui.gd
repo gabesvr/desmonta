@@ -12,6 +12,10 @@ static func _font(w: int) -> FontVariation:
 ## Cor de letra solta sobre o fundo dos menus: clara nas pinturas, escura no gesso.
 static func ink() -> Color: return Pal.INK if Themes.look(Shop.now("theme")).is_empty() else Color("fff3dc")
 
+## Título solto: acompanha o tema em uso ou em prévia, com contorno sobre as pinturas.
+static func over_art(l: Label) -> void:
+	l.add_theme_color_override("font_color", ink()); l.add_theme_color_override("font_outline_color", Color(Pal.INK, .75)); l.add_theme_constant_override("outline_size", 0 if ink() == Pal.INK else 18)
+
 static func box(col: Color, r: int, _lip := 0, pad := Vector2(28, 16)) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new(); s.bg_color = col; s.set_corner_radius_all(mini(r, 20)); s.corner_detail = 6
 	s.content_margin_left = pad.x; s.content_margin_right = pad.x; s.content_margin_top = pad.y; s.content_margin_bottom = pad.y; return s

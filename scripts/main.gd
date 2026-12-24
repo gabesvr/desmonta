@@ -215,7 +215,7 @@ func home() -> void:
 
 # ---------------- conta ----------------
 func enter() -> void:
-	_drop_board(); _screen("Entrar"); _toys(); _scenery(0); Music.muffle(false); screen.add_child(AccountScreen.new(self)); Update.check(self)
+	_drop_board(); _screen("Entrar"); _toys(); _scenery(0); Music.muffle(false); toys.root.hide(); screen.add_child(AccountScreen.new(self)); Update.check(self)
 
 func account() -> void:
 	if Cloud.uid == "" or Cloud.expired: Cloud.skip = false; enter()
