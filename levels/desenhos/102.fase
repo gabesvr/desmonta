@@ -1,0 +1,29 @@
+nome Peixe
+mapa
+#.AAAB.##
+CCDABBE.#
+CDD..EEEG
+.HD...JGG
+.HHH.JJJG
+..L.MMN.#
+#LLLMNN##
+
+A vermelho
+B amarelo
+C vermelho
+D rosa
+E azul
+G ciano
+H verde dentro=azul
+J azul dentro=vermelho
+L verde
+M roxo dentro=rosa,ciano
+N amarelo
+
+porta direita 9,4 2 vermelho
+porta esquerda 1,2 2 azul
+porta cima 3,1 3 verde
+porta baixo 5,7 2 rosa
+porta baixo 3,7 2 ciano
+porta esquerda 1,5 2 amarelo
+porta cima 6,1 2 roxo

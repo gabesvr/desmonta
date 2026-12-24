@@ -1,0 +1,32 @@
+nome Torre de lançamento
+mapa
+AABB.####
+AABB.####
+CC#DD####
+CC#DD####
+EE#FF.GGG
+EE#FF.G#G
+..#HH####
+II#HH####
+IIKKJJ.LL
+..KKJJ.LL
+
+; a passarela G espera a chave; o foguete dá a volta na torre
+A laranja dentro=azul,verde
+B azul dentro=vermelho,laranja
+C verde dentro=laranja,vermelho
+D vermelho dentro=verde,azul
+E azul dentro=verde,laranja
+F laranja dentro=vermelho,verde
+G roxo chave=J
+H verde dentro=azul,vermelho
+I vermelho dentro=laranja,azul
+J laranja dentro=verde,azul
+L verde dentro=vermelho,laranja
+
+porta cima 3,1 2 vermelho
+porta esquerda 1,5 2 laranja
+porta baixo 1,10 2 azul
+porta baixo 6,10 2 verde
+porta cima 7,5 3 roxo
+K azul dentro=laranja,vermelho

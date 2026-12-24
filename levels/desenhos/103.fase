@@ -1,0 +1,34 @@
+nome Porta dos fundos
+mapa
+AAA..BB
+AC..BB.
+CC.DDDE
+.C.D.EE
+###FFE.
+###.FF.
+GG.HHII
+G..HJJI
+GKKK.J.
+
+A vermelho dentro=azul
+B azul chave=K
+C verde dentro=amarelo
+D amarelo dentro=roxo
+E roxo dentro=verde
+F laranja dentro=azul
+G rosa dentro=amarelo
+H ciano
+I vermelho dentro=roxo
+J azul
+K amarelo dentro=verde
+
+porta esquerda 1,7 2 vermelho
+porta baixo 1,9 3 azul
+porta direita 7,7 3 verde
+porta cima 1,1 3 amarelo
+porta cima 4,1 1 amarelo
+porta esquerda 1,2 3 roxo
+porta direita 7,1 2 laranja
+porta cima 6,1 2 rosa
+porta esquerda 1,9 1 amarelo
+porta baixo 6,9 2 ciano

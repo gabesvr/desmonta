@@ -1,0 +1,38 @@
+nome Serpente
+mapa
+AAABBCC.
+.A.BDDCE
+FFGGGDEE
+F.HG####
+.HHIIIJJ
+KKL.IM.J
+KLL.MM.N
+.OOOPPNN
+..O.P...
+
+A vermelho
+B roxo
+C rosa
+D rosa dentro=laranja
+E laranja
+F laranja
+G azul
+H azul
+I verde
+J roxo dentro=ciano
+K ciano
+L vermelho
+M rosa
+N ciano
+O amarelo
+P laranja dentro=ciano,rosa
+tapete vermelho 7,9 8,9
+
+porta direita 8,8 2 vermelho
+porta direita 8,5 2 azul
+porta esquerda 1,1 2 verde
+porta direita 8,2 2 amarelo
+porta baixo 1,9 2 roxo
+porta esquerda 1,5 2 rosa
+porta cima 7,1 2 ciano
+porta esquerda 1,8 2 laranja

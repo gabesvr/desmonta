@@ -1,0 +1,34 @@
+nome Martelo
+mapa
+AAABBBDCC
+.AE.B.DDC
+FEEE...DC
+FF.II..JJ
+###I.KK##
+###LLLK##
+###ML.N##
+###MMNN##
+###.OOO##
+
+A vermelho
+B azul
+C amarelo
+D ciano
+E verde dentro=vermelho
+F amarelo
+I roxo dentro=rosa
+J rosa
+K rosa
+L laranja dentro=verde
+M roxo
+N rosa
+O verde
+
+porta esquerda 4,8 2 vermelho
+porta direita 7,8 2 azul
+porta esquerda 1,3 2 verde
+porta esquerda 1,1 2 laranja
+porta baixo 4,9 2 amarelo
+porta baixo 6,9 2 ciano
+porta cima 1,1 2 rosa
+porta cima 8,1 2 roxo

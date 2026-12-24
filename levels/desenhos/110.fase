@@ -1,0 +1,31 @@
+nome Balança
+mapa
+###AA###
+###Aa###
+BBCCDDEE
+BBCCDDEE
+FF#34#GG
+FF#..#GG
+HHII..JJ
+HHII..JJ
+KK####LL
+KK####lL
+
+a verde
+l rosa
+A amarelo dentro=azul
+B azul dentro=rosa
+C rosa dentro=verde
+D verde dentro=amarelo
+E amarelo dentro=rosa
+F rosa dentro=azul
+G verde dentro=rosa
+H azul dentro=verde
+I amarelo dentro=verde
+J rosa dentro=amarelo
+K verde dentro=azul
+L azul dentro=amarelo
+porta cima 4,1 2 azul
+porta esquerda 1,9 2 rosa
+porta direita 8,5 2 amarelo
+porta baixo 4,8 2 verde

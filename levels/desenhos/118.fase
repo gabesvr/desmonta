@@ -1,0 +1,34 @@
+nome Bota
+mapa
+AAABB###
+.A.CB###
+DDCCE###
+D..EE###
+...GE###
+HHGGG.II
+HJJJKK.I
+.MJ..KLL
+MM.....L
+
+A vermelho
+B rosa
+C rosa
+D ciano
+E amarelo
+G verde dentro=azul
+H laranja dentro=rosa
+I laranja
+J azul
+K laranja dentro=amarelo
+L roxo
+M roxo
+tapete ciano 3,9 4,9
+
+porta direita 8,8 2 vermelho
+porta esquerda 1,1 2 azul
+porta baixo 5,9 3 verde
+porta baixo 1,9 2 amarelo
+porta cima 1,1 2 roxo
+porta cima 4,1 2 laranja
+porta direita 8,6 2 rosa
+porta baixo 3,9 2 ciano

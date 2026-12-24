@@ -48,6 +48,20 @@ func run(w: String) -> void:
 			s.open("song"); s.choose("festa"); s.open("fx"); s.choose("star"); await wait(1.1); m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(.2); print("VOLTAR 2: previa=%s tocando=%s mascote=%s" % [Shop.trying, Songs.p.playing, is_instance_valid(m.mascot)])
 			await wait(2.5); print("AMOSTRAS soltas=%d" % m.get_children().filter(func(c): return c is Board).size())
 			for e in ["", ".cfg", ".tmp"]: if FileAccess.file_exists("user://teste_musica" + e): DirAccess.remove_absolute("user://teste_musica" + e)
+		"account":   # só com o emulador: firebase/testar.sh telas
+			var send := func(b: Node, t: String): for x in b.find_children("*", "Button", true, false): if x.text == t and x.is_visible_in_tree(): x.pressed.emit(); return
+			m.home(); await wait(1.0); await shot("acc_in"); var s: AccountScreen = m.screen.get_child(0); s.submit(); await wait(.2); await shot("acc_bad"); s.turn("forgot"); await wait(.2); await shot("acc_forgot")
+			s.turn("up"); s.mail.text = "ana%d@example.com" % randi(); s.typed = s.mail.text; s.word.text = "segredo1"; await wait(.2); await shot("acc_up"); Save.level = 7; Save.stars = {1: 3}; Save.coins = 420
+			s.submit(); await wait(.05); await shot("acc_wait"); await wait(3.0); await shot("acc_home"); print("CONTA tela=%s logado=%s fase=%d" % [m.screen.name, Cloud.uid != "", Save.level])
+			m.account(); await wait(.7); await shot("acc_popup"); m._close(); Cloud.news = [{"kind": "hat", "id": "coroa", "msg": "Feito para você, com carinho"}]; Cloud.gifts = {"hat/coroa": true}; Save.owned["hat/coroa"] = true; m.news(); await wait(.7); await shot("acc_gift"); m._close()
+			AccountScreen.erase(m); await wait(.6); await shot("acc_erase"); AccountScreen.leave(m); await wait(.6); await shot("acc_leave"); AccountScreen.again(m); await wait(.6); await shot("acc_again")
+			Cloud.expired = true; m.account(); await wait(.6); await shot("acc_expired"); Cloud.expired = false
+			m.home(); await wait(.6); AccountScreen.leave(m); send.call(m.pop, "Sair"); await wait(2.5); print("SAIU tela=%s logado=%s fase=%d" % [m.screen.name, Cloud.uid != "", Save.level])
+			s = m.screen.get_child(0); s.in_browser = false; for c in s.card.get_children(): s.card.remove_child(c); c.queue_free()
+			s.card.add_child(UI.label("Quase lá", 76)); AccountScreen.steps(s.card); await wait(.3); await shot("acc_google")
+			s.in_browser = true; await Cloud.google_token(JSON.stringify({"sub": "g%d" % randi(), "email": "g%d@example.com" % randi(), "email_verified": true})); await wait(2.0); print("GOOGLE tela=%s confirmado=%s por=%s" % [m.screen.name, Cloud.verified, Cloud.provider])
+			AccountScreen.erase(m); await wait(.4); send.call(m.pop, "Excluir para sempre"); await wait(2.0); print("EXCLUIU tela=%s logado=%s janela=%s" % [m.screen.name, Cloud.uid != "", m.pop != null])
+			Cloud.auth_url = "http://127.0.0.1:1/"; Save.level = 7; m.home(); await wait(1.0); await shot("acc_offline"); s = m.screen.get_child(0); send.call(s, "Continuar sem internet"); await wait(.8); print("SEM INTERNET tela=%s" % m.screen.name)
 		"select": Save.level = 63; Save.stars = {1: 3, 2: 2, 3: 3, 13: 3, 14: 1, 50: 3, 60: 1, 62: 2}; m.select(); await wait(1.2); await shot("select")
 		"pause": m.game(12); await wait(2.2); m.pause(); await wait(.7); await shot("pause")
 		"over": m.game(12); await wait(2.2); m.started = true; m.spent = m.limit * .6 - .5; await wait(2); await shot("over2"); m.spent = m.limit * 3; await wait(1); await shot("over1"); print("OVER acabou=%s estrelas=%d" % [m.ended, m._stars()]); await play(12)
@@ -65,6 +79,10 @@ func run(w: String) -> void:
 			if w.begins_with("half"):
 				var q := int(w.trim_prefix("half")); Save.level = q; m.game(q); await wait(3.0); await play(q, 0, m.levels[q - 1].sol.size() / 2); await shot("half")
 				print("PAROU %s relogio=%d" % [JSON.stringify(m.board.lg.snapshot()).md5_text(), m.limit - m.spent]); await wait(60); return
+			if w.begins_with("f"):   # entrada quadro a quadro, ex.: f92
+				var z := int(w.trim_prefix("f")); m.game(z)
+				for q in 30: await wait(.08); await shot("f%d_%02d" % [z, q])
+				return
 			var still := w.begins_with("i"); var n := int(w.trim_prefix("i")); m.game(n); await wait(.75)
 			if not still: await shot("%d_intro" % n)
 			await wait(2.0); await shot("%d_a" % n)

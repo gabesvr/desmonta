@@ -1,0 +1,32 @@
+nome Duas luas
+mapa
+AABBCC###
+AABBCC###
+DD##EE###
+DD##EE###
+FFGG.HH..
+FFGG.HH..
+###II##JJ
+###II##JJ
+###KKLLMM
+###KKLLMM
+
+; duas luas que se tocam: quem troca de lua passa pelo meio
+A azul dentro=rosa,ciano
+B rosa dentro=roxo,azul
+C ciano dentro=azul,roxo
+D roxo dentro=ciano,rosa
+E rosa dentro=azul,roxo
+F azul dentro=ciano,rosa
+G ciano dentro=roxo,azul
+I azul dentro=roxo,rosa
+J rosa dentro=ciano,azul
+K ciano dentro=rosa,roxo
+L roxo dentro=azul,ciano
+M azul dentro=rosa,roxo
+
+porta cima 2,1 2 roxo
+porta esquerda 1,3 2 rosa
+porta direita 9,7 2 azul
+porta baixo 5,10 2 ciano
+H roxo dentro=rosa,ciano

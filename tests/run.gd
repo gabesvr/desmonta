@@ -1,9 +1,11 @@
 extends SceneTree
-## godot --headless -s tests/run.gd — joga a solução de todas as fases pelas regras reais,
+## godot --headless -s tests/run.gd [-- de até] — joga a solução de todas as fases pelas regras reais,
 ## arrastando de forma contínua como um dedo.
 func _init() -> void:
-	var ls: Array = JSON.parse_string(FileAccess.get_file_as_string("res://levels/levels.json")); var bad := 0
+	var ls: Array = Logic.all(); var bad := 0
+	var a := OS.get_cmdline_user_args(); var lo := int(a[0]) if a else 1; var hi := int(a[1]) if a.size() > 1 else lo if a else ls.size()
 	for n in ls.size():
+		if n + 1 < lo or n + 1 > hi: continue
 		var g := Logic.new(ls[n]); var err := ""
 		var half: int = ls[n].sol.size() / 2; var step := 0
 		for m in ls[n].sol:
@@ -29,6 +31,7 @@ func _init() -> void:
 	# arrastar às cegas nunca pode sobrepor peças nem sair do tabuleiro
 	var r := RandomNumberGenerator.new(); r.seed = 7
 	for n in ls.size():
+		if n + 1 < lo or n + 1 > hi: continue
 		if n and ls.slice(0, n).any(func(o): return Logic.key(o) == Logic.key(ls[n])): bad += 1; print("FASE %d repetida" % (n + 1))
 		var g := Logic.new(ls[n])
 		for t in 150:
@@ -36,4 +39,4 @@ func _init() -> void:
 			for k in 3: p = g.slide(i, p, p + Vector2(r.randf_range(-4, 4), r.randf_range(-4, 4)))
 			if not g.fits(i, p) or not g.fits(i, p.round()): bad += 1; print("FASE %d: posição inválida %s" % [n + 1, p]); break
 			g.place(i, Vector2i(p.round()))
-	print("%d fases, %d falhas" % [ls.size(), bad]); quit(1 if bad else 0)
+	print("%d fases, %d falhas" % [hi - lo + 1, bad]); quit(1 if bad else 0)

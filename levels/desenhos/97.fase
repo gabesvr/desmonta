@@ -1,0 +1,33 @@
+nome Borboleta
+mapa
+AAA.#BBB.
+.ACC#.BDD
+EEC.FFFD.
+EGGG.F.II
+.JG.....I
+JJL1MM...
+.LL.#MNNN
+OOO.#..N.
+
+A vermelho
+B azul
+C ciano
+D rosa dentro=laranja
+E laranja dentro=ciano,rosa
+F amarelo
+G verde dentro=amarelo
+I roxo
+J laranja
+L laranja
+M rosa dentro=laranja
+N azul
+O vermelho
+
+porta direita 9,7 2 vermelho
+porta esquerda 1,2 2 azul
+porta direita 9,4 2 verde
+porta esquerda 1,5 2 amarelo
+porta cima 1,1 3 roxo
+porta baixo 8,8 2 ciano
+porta cima 6,1 2 laranja
+porta baixo 1,8 2 rosa

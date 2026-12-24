@@ -1,0 +1,38 @@
+nome Escadaria
+dificil 2
+mapa
+AA.####
+AAB.###
+CBBDD##
+CC.D.E#
+.CFFEEE
+GG.F.HH
+GIIJJ.H
+..IJKK.
+LLL.KMM
+#L.NN.M
+##NN.OO
+
+A vermelho
+B azul dentro=laranja
+C verde
+D amarelo
+E roxo
+F laranja dentro=rosa
+G rosa
+H amarelo
+I vermelho
+J azul
+K verde dentro=amarelo
+L amarelo
+M roxo
+N laranja
+O rosa dentro=azul
+
+porta baixo 5,11 3 vermelho
+porta esquerda 1,6 3 azul
+porta direita 7,9 3 verde
+porta cima 1,1 3 amarelo
+porta esquerda 1,3 3 roxo
+porta direita 7,6 3 laranja
+porta baixo 3,11 2 rosa

@@ -1,0 +1,33 @@
+nome Prateleiras
+mapa
+AABBCCDD
+AABBCCDD
+EE####FF
+Ee####FF
+GG.2HH..
+GG.3HH..
+II####jJ
+II####JJ
+KKLLMMNN
+KKLLMMNN
+
+e azul
+j verde
+A verde dentro=vermelho
+B vermelho dentro=azul
+C amarelo dentro=verde
+D azul dentro=amarelo
+E amarelo dentro=azul
+F verde
+G vermelho dentro=verde
+H azul dentro=verde
+I amarelo
+J azul dentro=vermelho
+K verde dentro=amarelo
+L vermelho
+M amarelo dentro=verde
+N azul
+porta cima 4,1 2 azul
+porta esquerda 1,5 2 vermelho
+porta direita 8,5 2 amarelo
+porta baixo 4,10 2 verde

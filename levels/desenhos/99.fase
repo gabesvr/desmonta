@@ -1,0 +1,35 @@
+nome Capela
+mapa
+###A###
+##AAA##
+#BB.CC#
+BBD.ECC
+DDD.EEE
+F.GGG.H
+FF.G.HH
+.II.JJ.
+KIMMMJL
+KK...LL
+
+A vermelho
+B azul dentro=amarelo
+C verde dentro=roxo
+D amarelo dentro=laranja
+E roxo dentro=amarelo
+F laranja dentro=ciano
+G azul
+H ciano dentro=roxo
+I azul dentro=amarelo
+J verde dentro=azul
+K roxo dentro=azul
+L amarelo dentro=verde
+M ciano dentro=laranja,verde
+tapete vermelho 3,10 4,10
+
+porta baixo 3,10 3 vermelho
+porta direita 7,4 2 azul
+porta esquerda 1,4 2 verde
+porta direita 7,6 2 amarelo
+porta esquerda 1,6 2 roxo
+porta direita 7,8 3 laranja
+porta esquerda 1,8 3 ciano

@@ -1,0 +1,36 @@
+nome Encruzilhada
+mapa
+##AAA.B##
+##CA.BB##
+DCCEEEFFG
+DDH.E.FGG
+1HH.I...1
+KK.III.LL
+KMM.INN.L
+##MO.NP##
+##OO.PP##
+
+A verde
+B azul
+C azul
+D ciano
+E verde
+F laranja dentro=rosa
+G laranja
+H ciano dentro=laranja,vermelho
+I roxo
+K amarelo dentro=azul
+L rosa dentro=laranja
+M amarelo
+N vermelho dentro=azul,laranja
+O vermelho
+P rosa dentro=vermelho,ciano
+
+porta cima 6,1 2 vermelho
+porta baixo 3,9 2 azul
+porta esquerda 1,6 2 verde
+porta direita 9,3 2 amarelo
+porta cima 3,1 3 roxo
+porta esquerda 1,3 2 laranja
+porta baixo 6,9 2 rosa
+porta direita 9,6 2 ciano

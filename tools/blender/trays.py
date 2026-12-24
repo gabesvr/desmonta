@@ -2,7 +2,11 @@ import sys, os, json; sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
 i0, n = map(int, sys.argv[sys.argv.index('--')+1:][:2])
-for i, l in enumerate(json.load(open(root+'/levels/levels.json'))):
+lista = list(enumerate(json.load(open(root+"/levels/levels.json"))))
+if "--fases" in sys.argv:   # -- 0 1 --fases 81 110 : só as que estão em levels/novas
+    a, b = map(int, sys.argv[sys.argv.index("--fases")+1:][:2])
+    lista = [(k-1, json.load(open(f"{root}/levels/novas/{k}.json"))) for k in range(a, b+1) if os.path.exists(f"{root}/levels/novas/{k}.json")]
+for i, l in lista:
     if i % n != i0 or ('--novos' in sys.argv and os.path.exists(f'{root}/assets/models/trays/{i+1}.glb')): continue
     clear(); W, H = l['w'], l['h']; cells = [(x, y) for y in range(H) for x in range(W) if l['cells'][y][x] == '.']
     hole = any(l["cells"][y][x] == "#" and 0 < x < W-1 and 0 < y < H-1 and all(l["cells"][y+b][x+a] is not None for a, b in ((0, 1), (1, 0))) for y in range(H) for x in range(W))

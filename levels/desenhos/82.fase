@@ -1,0 +1,33 @@
+nome Quatro cantos
+mapa
+AA.#.BB
+A..#..B
+A.C...B
+.CC.KK.
+DDDEFFF
+D..E..F
+GG.E.HH
+G..#..H
+.II#JJ.
+
+A vermelho dentro=laranja
+B azul dentro=vermelho
+C verde dentro=rosa
+D amarelo dentro=vermelho
+E roxo levanta chave=C
+F laranja dentro=verde
+G rosa dentro=azul
+H ciano dentro=rosa
+I azul dentro=rosa
+J vermelho dentro=ciano
+K verde dentro=azul
+
+porta direita 7,7 3 vermelho
+porta esquerda 1,7 3 azul
+porta baixo 1,9 1 amarelo
+porta cima 4,3 1 roxo
+porta direita 7,1 2 rosa
+porta esquerda 1,1 2 ciano
+porta esquerda 1,3 3 laranja
+porta direita 7,4 2 amarelo
+porta baixo 5,9 3 verde

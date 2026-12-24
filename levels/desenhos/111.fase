@@ -1,0 +1,31 @@
+nome Escada em caracol
+mapa
+...#BB..
+..D.BE..
+DDD.EEE.
+FFG##HHI
+FGG##H.I
+JJJKK.II
+.JLLKMM.
+..L...MM
+
+B amarelo
+D azul
+E verde dentro=azul
+F roxo dentro=laranja
+G rosa dentro=ciano
+H amarelo
+I rosa
+J azul dentro=vermelho
+K ciano
+L roxo
+M verde
+
+porta direita 8,7 2 vermelho
+porta esquerda 1,7 2 azul
+porta direita 8,4 2 verde
+porta baixo 1,8 2 amarelo
+porta esquerda 1,5 2 laranja
+porta cima 7,1 2 roxo
+porta cima 5,1 2 rosa
+porta cima 1,1 2 ciano

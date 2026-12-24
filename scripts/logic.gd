@@ -9,6 +9,8 @@ var inside: PackedByteArray
 var occ: PackedInt32Array      # índice da peça ou -1
 var blocks: Array = []         # {c, x, y, axis, ice, in, s, w, h, alive}
 var gates: Array = []          # {side, line, a, len, c, lock}
+var crate: PackedInt32Array    # caixote: a célula abre depois de N saídas (0 = sem caixote)
+var mat: PackedInt32Array      # tapete: só a cor N passa (-1 = sem tapete)
 var removed := 0
 var alive := 0
 
@@ -18,24 +20,42 @@ func _init(l: Dictionary) -> void:
 	for y in h:
 		for x in w: inside[y * w + x] = 1 if l.cells[y][x] == "." else 0
 	for b in l.blocks:
-		var n := {"c": int(b.c), "x": int(b.x), "y": int(b.y), "axis": int(b.axis), "ice": int(b.ice), "in": int(b.in), "s": [], "w": 1, "h": 1, "alive": true}
+		var n := {"c": int(b.c), "x": int(b.x), "y": int(b.y), "axis": int(b.axis), "ice": int(b.ice), "in": int(b.in), "in2": int(b.get("in2", -1)), "key": int(b.get("key", -1)), "s": [], "w": 1, "h": 1, "alive": true}
 		for p in b.s:
 			var v := Vector2i(int(p[0]), int(p[1])); n.s.append(v)
 			n.w = maxi(n.w, v.x + 1); n.h = maxi(n.h, v.y + 1)
 		blocks.append(n); alive += 1
 	for g in l.gates:
 		gates.append({"side": int(g.side), "line": int(g.line), "a": int(g.a), "len": int(g.len), "c": int(g.c), "lock": int(g.lock)})
+	crate.resize(w * h); mat.resize(w * h); mat.fill(-1)
+	for k in l.get("crates", []): crate[int(k[1]) * w + int(k[0])] = int(k[2])
+	for k in l.get("mats", []): mat[int(k[1]) * w + int(k[0])] = int(k[2])
 	for i in blocks.size(): _mark(i, i)
 
-## Foto da partida, para continuar depois. key muda se a fase mudar numa atualização.
-static func key(l: Dictionary) -> int: return JSON.stringify([l.cells, l.blocks, l.gates]).hash()
+## Todas as fases. Em desenvolvimento, DESMONTA_NOVAS=1 junta também levels/novas/N.json (buracos repetem a fase 1).
+static func all() -> Array:
+	var ls: Array = JSON.parse_string(FileAccess.get_file_as_string("res://levels/levels.json"))
+	if OS.is_debug_build() and OS.get_environment("DESMONTA_NOVAS") != "":
+		for n in range(ls.size() + 1, 201):
+			var p := "res://levels/novas/%d.json" % n
+			ls.append(JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else ls[0])
+	return ls
 
-func snapshot() -> Array: return blocks.map(func(b): return [b.x, b.y, b.c, b.in, b.alive])
+## Quantas camadas a peça ainda tem.
+static func layers(b: Dictionary) -> int: return 1 + int(b.in >= 0) + int(b.in2 >= 0)
+
+## Foto da partida, para continuar depois. key muda se a fase mudar numa atualização.
+static func key(l: Dictionary) -> int:
+	var a := [l.cells, l.blocks, l.gates]
+	for k in ["crates", "mats"]: if l.has(k): a.append(l[k])
+	return JSON.stringify(a).hash()
+
+func snapshot() -> Array: return blocks.map(func(b): return [b.x, b.y, b.c, b.in, b.alive, b.in2])
 
 func restore(s: Array) -> void:
 	occ.fill(-1); alive = 0
 	for i in blocks.size():
-		var b: Dictionary = blocks[i]; b.x = s[i][0]; b.y = s[i][1]; b.c = s[i][2]; b.in = s[i][3]; b.alive = s[i][4]
+		var b: Dictionary = blocks[i]; b.x = s[i][0]; b.y = s[i][1]; b.c = s[i][2]; b.in = s[i][3]; b.alive = s[i][4]; b.in2 = s[i][5] if s[i].size() > 5 else -1
 		if b.alive: _mark(i, i); alive += 1
 	removed = blocks.size() - alive
 
@@ -45,9 +65,14 @@ func _mark(i: int, v: int) -> void:
 func cell_free(x: int, y: int, i: int) -> bool:
 	if x < 0 or y < 0 or x >= w or y >= h: return false
 	var k := y * w + x
-	return inside[k] == 1 and (occ[k] == -1 or occ[k] == i)
+	return open_to(k, i) and (occ[k] == -1 or occ[k] == i)
 
-func frozen(i: int) -> bool: return blocks[i].ice > removed
+## A célula aceita a peça i, sem contar as outras peças?
+func open_to(k: int, i: int) -> bool: return inside[k] == 1 and crate[k] <= removed and (mat[k] < 0 or mat[k] == blocks[i].c)
+
+func frozen(i: int) -> bool: return blocks[i].ice > removed or chained(i)
+## Trancada: a peça com a chave ainda está no tabuleiro.
+func chained(i: int) -> bool: return blocks[i].key >= 0 and blocks[blocks[i].key].alive
 func locked(g: int) -> bool: return gates[g].lock > removed
 
 ## A peça i cabe na posição (contínua) p?
@@ -119,7 +144,7 @@ func exit_gate(i: int, c: Vector2i, dir := -1, with_locked := false) -> int:
 func shred(i: int) -> bool:
 	var b: Dictionary = blocks[i]
 	if b.in >= 0 and b.in != b.c:
-		b.c = b.in; b.in = -1
+		b.c = b.in; b.in = b.in2; b.in2 = -1
 		return false
 	kill(i)
 	return true

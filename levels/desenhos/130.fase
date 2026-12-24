@@ -1,0 +1,44 @@
+nome A última viagem
+dificil 2
+mapa
+AABB.CCDD
+AABB.CCDD
+EE#####FF
+EE#####FF
+GGTT.55HH
+GGTT.55HH
+II#####JJ
+II#####JJ
+KKVV#WWLL
+KK#####LL
+MMNN.OO..
+MMNN.OO..
+
+; tudo o que a viagem ensinou: chave, tapete, caixote, gelo, seta, casca dupla e tripla
+A azul dentro=laranja,verde
+B verde dentro=rosa,azul
+C laranja dentro=azul,rosa
+D rosa dentro=verde,laranja
+E verde dentro=azul,rosa
+F azul dentro=rosa,laranja
+G rosa dentro=laranja,verde
+H laranja dentro=verde,azul
+I azul dentro=verde,rosa
+J verde dentro=laranja,azul
+K laranja dentro=rosa
+L rosa dentro=azul,laranja
+M verde dentro=laranja,rosa
+N azul dentro=rosa
+O laranja dentro=verde,azul
+T amarelo chave=F
+V branco gelo=4
+W roxo levanta
+tapete amarelo 5,5 5,6
+
+porta cima 4,5 2 amarelo
+porta cima 3,9 2 branco
+porta cima 6,9 2 roxo
+porta esquerda 1,5 2 azul
+porta direita 9,5 2 laranja
+porta cima 5,1 2 rosa
+porta baixo 4,12 2 verde

@@ -1,0 +1,33 @@
+nome Escudo
+mapa
+AAA.BBB
+A.CCC.B
+DDCECFF
+D.EEE.F
+DGGE..F
+.IGJ.K.
+#IIJKK#
+#.LLL.#
+##.L.##
+
+A vermelho
+B azul
+C verde
+D amarelo
+E roxo
+F laranja
+G ciano
+I laranja
+J ciano
+K amarelo
+L rosa
+tapete roxo 4,1
+
+porta direita 7,5 2 vermelho
+porta esquerda 1,5 2 azul
+porta baixo 3,9 3 verde
+porta cima 6,1 2 amarelo
+porta cima 1,1 2 laranja
+porta cima 3,1 3 roxo
+porta direita 7,1 2 rosa
+porta esquerda 1,1 2 ciano

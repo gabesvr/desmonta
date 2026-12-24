@@ -1,0 +1,32 @@
+nome Locomotiva
+dificil 2
+mapa
+#AA###BBB
+#A.###B.C
+DD.EE.CCC
+DFFFE2GG.
+.HF.IIIG.
+HHH5.IJJJ
+##KK#L..J
+#KK.#LL..
+
+A amarelo dentro=azul
+B azul dentro=rosa
+C verde dentro=azul
+D amarelo dentro=laranja
+E laranja dentro=verde
+F roxo
+G verde dentro=ciano
+H rosa dentro=amarelo
+I vermelho
+J azul dentro=rosa
+K ciano
+L vermelho
+porta baixo 6,8 4 vermelho
+porta esquerda 1,3 2 azul
+porta esquerda 1,5 2 verde
+porta direita 9,1 2 amarelo
+porta cima 2,1 2 laranja
+porta cima 7,1 3 roxo
+porta baixo 2,8 3 ciano
+porta direita 9,5 2 rosa

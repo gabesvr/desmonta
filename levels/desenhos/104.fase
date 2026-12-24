@@ -1,0 +1,34 @@
+nome Trono vazio
+mapa
+AAABB.CCC
+.A..BBC.E
+FF..HGGEE
+F.#HHH#.E
+FI#...#LL
+II#####L.
+MMNN.OOPP
+M.NQQQO.P
+..1.Q.1..
+
+A vermelho
+B azul
+C azul dentro=vermelho
+E rosa dentro=roxo
+F roxo dentro=verde
+G ciano dentro=verde
+H vermelho chave=A
+I ciano dentro=rosa
+L verde dentro=rosa
+M roxo dentro=ciano
+N ciano dentro=roxo
+O laranja dentro=vermelho
+P rosa
+Q laranja
+
+porta direita 9,1 2 vermelho
+porta esquerda 1,1 2 azul
+porta baixo 1,9 2 verde
+porta cima 8,1 2 roxo
+porta cima 1,1 2 rosa
+porta esquerda 1,8 2 laranja
+porta baixo 8,9 2 ciano

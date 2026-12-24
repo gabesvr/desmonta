@@ -1,0 +1,33 @@
+nome Coroa
+mapa
+AA#BBB#CC
+A.#.B.#.C
+ADDDBEEEC
+.D.....E.
+GGH.I.JKK
+G.HHIJJ.K
+LLLMMMNNN
+.L..M..N.
+
+A vermelho
+B verde
+C azul
+D roxo
+E laranja
+G ciano
+H rosa dentro=ciano
+I verde dentro=rosa
+J ciano
+K rosa dentro=ciano
+L roxo dentro=amarelo
+M amarelo dentro=laranja
+N laranja dentro=roxo
+
+porta baixo 8,8 2 vermelho
+porta baixo 1,8 2 azul
+porta baixo 4,8 3 verde
+porta direita 9,7 2 roxo
+porta esquerda 1,7 2 laranja
+porta esquerda 1,4 2 amarelo
+porta cima 8,1 2 ciano
+porta cima 1,1 2 rosa

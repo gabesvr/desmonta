@@ -1,8 +1,11 @@
 import sys, os, json; sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 root = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..'))
-shapes = {tuple(sorted(map(tuple, b['s']))) for l in json.load(open(root+'/levels/levels.json')) for b in l['blocks']}
+import glob
+shapes = {tuple(sorted(map(tuple, b['s']))) for l in json.load(open(root+'/levels/levels.json')) + [json.load(open(p)) for p in glob.glob(root+'/levels/novas/*.json')] for b in l['blocks']}
 shapes |= {((0,0),), ((0,0),(1,0)), ((0,0),(0,1)), ((0,0),(1,0),(0,1),(1,1))}
+# formatos das fases 81 a 200 (os mesmos de novaS em tools/gen.cpp)
+for f in (("## "," # "," ##",),(" ##"," # ","## ",),("#  ","## "," ##",),("  #"," ##","## ",),("###"," # "," # ",),(" # "," # ","###",),("#  ","###","#  ",),("  #","###","  #",),("# #","###","# #",),("###"," # ","###",),("##","##","# ",),("##","##"," #",),("###","## ",),("###"," ##",),("####"," #  ",),("####","  # ",),("# ","##","# ","# ",),(" #","##"," #"," #",),("####","#   ",),("####","   #",),("####","#  #",),("##","# ","# ","##",),(" ##","## "," # ",),("## "," ##"," # ",)): shapes.add(tuple(sorted((x, y) for y, r in enumerate(f) for x, c in enumerate(r) if c == "#")))
 def block(s, name):
     w = max(x for x, y in s)+1; h = max(y for x, y in s)+1
     body = slab(s, .03, 0, .56, .13, .06, 4, w/2, h/2)

@@ -1,0 +1,35 @@
+nome Machado do carrasco
+mapa
+AAA.BB###
+A.CCCB###
+DD.C.BEE.
+.DFF...E.
+HDF...IE.
+HH.JJ.III
+###KJLL##
+###KJ.L##
+###KKM.##
+###.MM.##
+###NNN.##
+
+A vermelho
+B azul dentro=vermelho chave=K
+C verde dentro=azul
+D amarelo dentro=roxo
+E roxo dentro=verde chave=N
+F laranja dentro=roxo
+H ciano dentro=amarelo
+I vermelho dentro=azul
+J azul dentro=verde,roxo
+K verde dentro=roxo
+L amarelo dentro=verde
+M roxo dentro=ciano
+N laranja dentro=ciano,verde
+
+porta baixo 4,11 3 laranja
+porta direita 9,3 4 vermelho
+porta esquerda 1,3 3 azul
+porta cima 3,1 3 verde
+porta cima 1,1 2 roxo
+porta esquerda 4,7 3 ciano
+porta direita 7,7 3 amarelo

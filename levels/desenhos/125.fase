@@ -1,0 +1,31 @@
+nome Estrela cadente
+mapa
+AA.BB.###
+AA.BB.###
+CC##DD###
+CC##DD###
+EEFF.GG.#
+E.FF.GG.#
+##HH##IIJ
+##HH##I.J
+##KKLL.MM
+##KKLL.MM
+
+A azul dentro=rosa,laranja
+B laranja dentro=ciano,azul
+C rosa dentro=laranja,ciano
+D ciano dentro=azul,rosa
+E laranja dentro=azul,ciano
+F azul dentro=ciano,rosa
+G rosa dentro=azul,laranja
+H ciano dentro=rosa,laranja
+I laranja dentro=rosa,azul
+J ciano
+K azul dentro=laranja,ciano
+L rosa dentro=ciano,azul
+M ciano dentro=laranja,rosa
+
+porta cima 4,1 2 azul
+porta esquerda 1,3 2 laranja
+porta direita 9,9 2 ciano
+porta baixo 5,10 2 rosa

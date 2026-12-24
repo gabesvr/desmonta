@@ -1,0 +1,38 @@
+nome Salão nobre
+mapa
+AA.BBB.CC
+A.DDB.CC.
+...D#EEE.
+FFF.#.E.G
+F..HHHGGG
+II.H.J..G
+.I#.JJ#KK
+LI#JJ.#.K
+LLMMM.NNK
+.L.M.ONN.
+##.OOO.##
+
+A vermelho dentro=roxo
+B azul
+C verde
+D amarelo dentro=ciano
+E roxo dentro=amarelo
+F laranja
+G rosa
+H ciano dentro=rosa
+I verde dentro=roxo
+J azul
+K vermelho dentro=laranja
+L amarelo
+M roxo dentro=vermelho
+N laranja dentro=rosa
+O rosa
+
+porta direita 9,8 3 vermelho
+porta baixo 3,11 3 azul
+porta esquerda 1,8 3 verde
+porta cima 3,1 3 amarelo
+porta esquerda 1,4 3 roxo
+porta direita 9,2 3 laranja
+porta cima 6,1 3 rosa
+porta direita 9,5 2 ciano

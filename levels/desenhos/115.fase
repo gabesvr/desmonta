@@ -1,0 +1,34 @@
+nome Quarto do carcereiro
+mapa
+AA.BBBCC
+ADD.B.CE
+.D..GGEE
+####HGII
+JJKHHLLI
+JKK.HMLL
+NN..PMM.
+N12.PP..
+
+A vermelho
+B azul
+C verde
+D amarelo
+E roxo dentro=verde
+G amarelo
+H rosa
+I vermelho
+J laranja
+K ciano dentro=laranja
+L ciano
+M azul dentro=rosa
+N rosa
+P laranja
+
+porta baixo 1,8 2 vermelho
+porta esquerda 1,7 2 azul
+porta esquerda 1,5 2 verde
+porta direita 8,7 2 amarelo
+porta baixo 3,8 2 roxo
+porta cima 1,1 2 rosa
+porta cima 4,1 2 laranja
+porta direita 8,1 2 ciano

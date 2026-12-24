@@ -1,0 +1,34 @@
+nome A grade do portão
+mapa
+##EEE##
+#..E.F#
+ABC.FFD
+ABC.F.D
+ABC.HHD
+LGGHH..
+L.GG.II
+KK..JJI
+KK.JJ.I
+
+A vermelho levanta chave=E
+B azul levanta chave=K
+C laranja levanta
+D vermelho levanta chave=G
+E verde
+F rosa dentro=amarelo
+G roxo dentro=rosa
+H ciano dentro=roxo
+I rosa dentro=amarelo
+J ciano dentro=rosa
+K amarelo dentro=ciano
+L laranja dentro=roxo
+
+porta cima 1,3 1 vermelho
+porta cima 7,3 1 vermelho
+porta cima 2,2 1 azul
+porta cima 3,1 1 laranja
+porta cima 4,1 2 amarelo
+porta baixo 3,9 3 verde
+porta esquerda 1,6 3 rosa
+porta direita 7,6 2 ciano
+porta direita 7,8 2 roxo

@@ -2,7 +2,7 @@ extends SceneTree
 ## godot --headless -s tests/hints.gd [-- de até] — bagunça cada fase como um jogador perdido faria
 ## e segue só as dicas até o fim, conferindo cada arraste pelas regras reais.
 func _init() -> void:
-	var ls: Array = JSON.parse_string(FileAccess.get_file_as_string("res://levels/levels.json")); var bad := 0; var miss := 0; var asks := 0; var worst := 0; var slow := 0; var r := RandomNumberGenerator.new()
+	var ls: Array = Logic.all(); var bad := 0; var miss := 0; var asks := 0; var worst := 0; var slow := 0; var r := RandomNumberGenerator.new()
 	var a := OS.get_cmdline_user_args(); var lo := int(a[0]) if a else 1; var hi := int(a[1]) if a.size() > 1 else lo if a else ls.size()
 	for n in ls.size():
 		if n + 1 < lo or n + 1 > hi: continue

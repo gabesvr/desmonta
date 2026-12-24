@@ -8,7 +8,8 @@ const STAR := [0.6, 0.85]     # fração do tempo da fase para 3 e para 2 estrel
 const NAMES := {"freeze": "Congelar", "hammer": "Martelo", "magnet": "Ímã"}
 const TIPS := {1: "Arraste a peça até a porta da mesma cor", 6: "A seta mostra para onde a peça desliza", 8: "Peças só saem se couberem na porta", 10: "Fase xadrez: comece perto das portas",
 	11: "O gelo quebra quando outras peças saem", 16: "Pinos de outra cor: a peça tem duas camadas", 21: "Porta trancada: tire outras peças para abrir",
-	41: "Pode sair: a fase continua de onde parou"}
+	41: "Pode sair: a fase continua de onde parou", 81: "O cadeado abre quando a peça com a chave sai", 92: "No tapete só passa peça da mesma cor",
+	89: "O caixote quebra quando outras peças saem", 94: "Três cores: a peça sai por três portas, uma de cada vez"}
 var levels: Array
 var cam: Camera3D
 var ui: Control
@@ -50,10 +51,13 @@ var threads: Array = []       # buscas ainda rodando
 var aid: Array = []           # o que a dica pôs na tela
 var safe_top := 0.0
 var safe_bot := 0.0
+var shown := []               # progresso que a tela inicial está mostrando
+var back_at := -1             # quadro do último "voltar"
+var asked := false            # já pediu para entrar de novo nesta sessão
 
 func _ready() -> void:
 	randomize(); UI.init()
-	levels = JSON.parse_string(FileAccess.get_file_as_string("res://levels/levels.json"))
+	levels = Logic.all()
 	# quem já tinha terminado tudo ganha as fases novas ao atualizar
 	while Save.level < levels.size() and Save.stars.has(Save.level): Save.level += 1
 	_world()
@@ -69,7 +73,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(func(): if board: _frame())
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--demo"): add_child(load("res://tests/demo.gd").new()); return
-	home()
+	Cloud.changed.connect(_synced); home()
 
 ## Cenário: o céu nas telas de menu e um tema de mesa a cada dez fases.
 const THEMES := [["8cd9c9", "66bfb5"], ["ffc6d6", "f59dba"], ["cbbcf7", "a791e6"], ["97a4ee", "6f7bd4"], ["ffd7a6", "f5ad78"], ["f7b3c2", "d987b4"], ["bfe3a0", "8fc685"], ["c6d6e2", "9db6c8"]]
@@ -84,10 +88,13 @@ func _scenery(level_n: int) -> void:
 func _notification(w: int) -> void:
 	if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST]: _keep()
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if back_at == Engine.get_process_frames(): return   # o Android avisa duas vezes no mesmo quadro
+		back_at = Engine.get_process_frames()
 		if Songs.back(): return   # estava escolhendo a música
 		if running and not pop: pause()
 		elif pop and not running and not board: _close()
-		elif screen and screen.name == "Home": get_tree().quit()
+		elif screen and screen.name == "Entrar" and screen.get_children().any(func(c): return c is AccountScreen and c.back()): pass
+		elif screen and screen.name in ["Home", "Entrar"]: get_tree().quit()
 		else: home()
 	elif w == NOTIFICATION_APPLICATION_PAUSED and running and not pop: pause()
 
@@ -170,7 +177,8 @@ func _put(c: Control, preset: int, pos: Vector2, parent: Control = null) -> Cont
 
 # ---------------- início ----------------
 func home() -> void:
-	_drop_board(); _screen("Home"); _toys(); _scenery(0); Music.muffle(false)
+	if Cloud.gate(): enter(); return
+	_drop_board(); shown = _progress(); _screen("Home"); _toys(); _scenery(0); Music.muffle(false)
 	_put(UI.coins(), Control.PRESET_TOP_RIGHT, Vector2(-36, 44 + safe_top))
 	var logo := UI.image("logo", 0); logo.custom_minimum_size = Vector2(1000, 330); _put(logo, Control.PRESET_CENTER_TOP, Vector2(0, 190 + safe_top)); UI.pop_in(logo, .05); _mascot(); _radio()
 	var lvl := mini(Save.level, levels.size())
@@ -178,14 +186,44 @@ func home() -> void:
 	var half := not _run(lvl).is_empty()
 	var play := UI.button(("Continuar fase %d" if half else "Jogar fase %d") % lvl, Pal.RED, func(): game(lvl), "play", 68, Vector2(640, 176), 54); _put(play, Control.PRESET_CENTER_BOTTOM, Vector2(0, -400 - safe_bot)); UI.pop_in(play, .2)
 	play.resized.connect(func(): play.pivot_offset = play.size / 2)
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24)
-	row.add_child(UI.button("Fases", Pal.PAPER, select, "grid", 46, Vector2(250, 124))); row.add_child(UI.button("Loja", Pal.PAPER, shop, "shop", 46, Vector2(250, 124)))
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 16 if Cloud.on else 24); var wide := Vector2(226 if Cloud.on else 250, 124)
+	for b in [UI.button("Fases", Pal.PAPER, select, "grid", 42, wide), UI.button("Loja", Pal.PAPER, shop, "shop", 42, wide)]: b.add_theme_constant_override("icon_max_width", 54); b.add_theme_constant_override("h_separation", 12); row.add_child(b)
+	if Cloud.on: row.add_child(UI.button("", Pal.PAPER, account, "user", 46, Vector2(116, 124)))
 	row.add_child(_toggle("music", "music", "nomusic")); row.add_child(_toggle("sound", "sound", "mute")); row.add_child(_toggle("haptics", "buzz", "nobuzz"))
 	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -225 - safe_bot)); UI.pop_in(row, .3)
 	var by := Button.new(); by.flat = true; by.focus_mode = Control.FOCUS_NONE; by.text = "Desenvolvido por Gabriel Vieira"; by.add_theme_font_override("font", UI.body); by.add_theme_font_size_override("font_size", 38)
 	for k in ["font_color", "font_hover_color", "font_pressed_color"]: by.add_theme_color_override(k, Color("5a3a78"))
 	by.custom_minimum_size = Vector2(700, 100); by.pressed.connect(credits); _put(by, Control.PRESET_CENTER_BOTTOM, Vector2(0, -80 - safe_bot))
-	Update.check(self)
+	Update.check(self); news()
+
+# ---------------- conta ----------------
+func enter() -> void:
+	_drop_board(); _screen("Entrar"); _toys(); _scenery(0); Music.muffle(false); screen.add_child(AccountScreen.new(self)); Update.check(self)
+
+func account() -> void:
+	if Cloud.uid == "" or Cloud.expired: Cloud.skip = false; enter()
+	else: AccountScreen.open(self)
+
+## Na tela inicial, sem outra janela: presente novo ou sessão que caiu.
+func news() -> void:
+	if pop or not screen or screen.name != "Home": return
+	for g in Cloud.news:
+		if Shop.item(g.kind, g.id).id != g.id: continue   # item de uma versão mais nova: espera atualizar
+		Cloud.seen(g); AccountScreen.gift(self, g); return
+	if Cloud.expired and not asked: asked = true; AccountScreen.again(self)
+
+func _progress() -> Array: return [Save.level, Save.coins, Shop.now("hat"), Shop.now("theme")]
+
+## A nuvem pode ter mudado o save: atualiza o que está na tela.
+func _synced() -> void:
+	if not screen: return
+	if screen.name == "Home" and not pop:
+		if shown != _progress(): home()
+		else: news()
+		return
+	for c in screen.find_children("*", "PanelContainer", true, false): if c.has_meta("label"): c.get_meta("label").text = str(Save.coins)
+	for c in screen.get_children(): if c is ShopScreen: c.refresh()
+	if board and screen.name == "Partida": for k in boosters: _tag(k)
 
 func _mascot() -> void:
 	mascot = UI.mascot(Shop.now("hat")); mascot.mouse_filter = Control.MOUSE_FILTER_STOP; _put(mascot, Control.PRESET_CENTER, Vector2(0, -10)); UI.pop_in(mascot, .12); var m := mascot
@@ -271,7 +309,7 @@ func game(level_n: int, fresh := false) -> void:
 	if run:
 		var have := 0; var cols := []
 		for b in board.lg.blocks:
-			if b.alive: have += b.s.size() * (2 if b.in >= 0 else 1)
+			if b.alive: have += b.s.size() * Logic.layers(b)
 			else: cols.append(Pal.BLOCK[b.c])
 		if have < board.total: jar.prefill(cols if cols else [Pal.BLOCK[board.lg.blocks[0].c]], 1.0 - float(have) / board.total)
 	hint = PanelContainer.new(); hint.add_theme_stylebox_override("panel", UI.box(Pal.INK, 30, 0, Vector2(32, 14))); hint.mouse_filter = Control.MOUSE_FILTER_IGNORE; hint_l = UI.label("", 38, Color.WHITE, UI.body); hint.add_child(hint_l); hint.visible = false; screen.add_child(hint)

@@ -6,7 +6,7 @@
 
 [![Baixar](https://img.shields.io/github/v/release/gabesvr/desmonta?label=baixar&color=f0443c)](https://github.com/gabesvr/desmonta/releases/latest)
 ![Godot 4.7](https://img.shields.io/badge/Godot-4.7-478cbf)
-![80 fases](https://img.shields.io/badge/fases-80-8fd9cc)
+![130 fases](https://img.shields.io/badge/fases-130-8fd9cc)
 
 <img src="docs/jogo.gif" width="300" alt="Fase 9 sendo resolvida">
 
@@ -16,35 +16,39 @@
 
 | Sistema | Arquivo |
 |---|---|
-| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.5.0.apk](https://github.com/gabesvr/desmonta/releases/download/v0.5.0/Desmonta-0.5.0.apk) |
-| **Windows** 64 bits | [Desmonta-0.5.0-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.5.0/Desmonta-0.5.0-windows.zip) |
-| **Linux** 64 bits | [Desmonta-0.5.0-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.5.0/Desmonta-0.5.0-linux.tar.gz) |
+| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.6.0.apk](https://github.com/gabesvr/desmonta/releases/download/v0.6.0/Desmonta-0.6.0.apk) |
+| **Windows** 64 bits | [Desmonta-0.6.0-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.6.0/Desmonta-0.6.0-windows.zip) |
+| **Linux** 64 bits | [Desmonta-0.6.0-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.6.0/Desmonta-0.6.0-linux.tar.gz) |
 
 O jogo não está na Play Store: no Android, abra o APK e permita a instalação de fontes desconhecidas quando o celular pedir. No Windows, pode aparecer o aviso do SmartScreen, porque o programa não tem assinatura digital.
 
 ## O jogo
 
-- **80 fases**, com dificuldade crescente e fases xadrez no caminho
+- **130 fases**, com dificuldade crescente e fases xadrez no caminho
 - **Sem derrota por tempo**: o relógio só decide quantas estrelas você ganha
 - **Dicas para quem travar**: se nenhuma peça sai há um tempo, o jogo mostra qual mexer e depois para onde levar
 - **Salva sozinho**: dá para sair no meio de uma fase e continuar de onde parou
 - **Gelo**, que só quebra quando outras peças saem
 - **Peças de duas camadas**, **portas trancadas** e peças que só andam em uma direção
+- **Chave e cadeado**, **tapete colorido**, **caixote** e **casca tripla** a partir da fase 81, onde o jogo fica difícil de verdade
 - **Congelar, Martelo e Ímã** para quando apertar
 - Combos, moedas, estrelas e um pote que enche com os caquinhos
 - **Loja** com as moedas que você ganha jogando: 4 temas, 5 roupinhas para o mascote, 4 kits de efeito e 4 músicas de vitória, tudo só visual e sonoro
 - **Minha música**: escolha um trecho de uma música sua para tocar na vitória; o arquivo não sai do aparelho
-- **Avisa quando sai versão nova**, e funciona inteiro sem internet
+- **Conta** com Google ou e-mail: o progresso fica guardado e volta quando você entra em outro aparelho
+- **Avisa quando sai versão nova**, e dá para jogar sem internet
 - Trilha **lofi**
 - Sem anúncios e sem compras
 
 <img src="docs/capturas.webp" alt="Tela inicial e fases 9, 18, 28 e 40">
 
+<img src="docs/novidades.webp" alt="Fases 87, 92, 97, 116 e 130, com cadeado, tapete, caixote e casca tripla">
+
 <img src="docs/loja.webp" alt="Loja com temas, mascote e efeitos, e fases nos temas Sakura, Noite lofi, Doceria e Espaço">
 
 ## Para desenvolver
 
-Feito em **Godot 4.7**, com modelos do **Blender**. As fases saem de um gerador em C++ (`tools/gen.cpp`) e cada uma vem com uma solução, que os testes conferem.
+Feito em **Godot 4.7**, com modelos do **Blender** e contas no **Firebase**. As fases 1 a 80 saem de um gerador em C++ (`tools/gen.cpp`); as 81 a 130 são desenhadas à mão em `levels/desenhos` (o formato está no `LEIA.md` de lá). Todas vêm com uma solução, que os testes conferem.
 
 ```sh
 git clone https://github.com/gabesvr/desmonta.git && cd desmonta
@@ -60,7 +64,9 @@ godot --headless --export-release Windows build/Desmonta-windows.exe
 godot --headless --export-release Linux build/Desmonta-linux.x86_64
 ```
 
-Para criar fases, edite as tabelas em `tools/gen.cpp` (`sp` para as fases 1 a 40, `pack2` para as 41 a 80) e rode:
+Para desenhar uma fase, crie `levels/desenhos/N.fase` e rode `tools/desenho.sh N N`, que confere a solução e faz a bandeja; `tools/juntar.sh` põe as fases no jogo.
+
+Para mexer nas fases do gerador, edite as tabelas em `tools/gen.cpp` (`sp` para as fases 1 a 40, `pack2` para as 41 a 80) e rode o que segue. O `levels.json` sai só com as 80; depois rode `tools/juntar.sh`:
 
 ```sh
 g++ -O3 -march=native -std=c++20 -pthread tools/gen.cpp -o build/gen
@@ -82,6 +88,8 @@ tools/assets.sh --sem-icones && godot --headless --import
 | `scripts/themes.gd` | temas de mesa, bandeja e céu |
 | `scripts/songs.gd` | músicas de vitória e "Minha música" |
 | `scripts/update.gd` | aviso de versão nova |
+| `scripts/cloud.gd`, `scripts/account.gd` | conta, progresso na nuvem e a tela de entrar |
+| `scripts/extras/` | chave, tapete, caixote e casca tripla |
 
 ## Créditos
 

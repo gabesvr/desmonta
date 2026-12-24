@@ -1,0 +1,37 @@
+nome Avião de carga
+mapa
+###..###
+###CC###
+###CC###
+AA.BB.DD
+Aa.BB.dD
+EE#..#FF
+EE#..#FF
+GG####HH
+GG####HH
+MmJJKKlL
+MMJJKKLL
+###..###
+
+a rosa
+d ciano
+m azul
+l amarelo
+A rosa dentro=ciano
+B ciano dentro=azul
+C azul dentro=amarelo
+D amarelo dentro=rosa
+E amarelo dentro=azul
+F rosa dentro=azul
+G ciano dentro=rosa
+H azul dentro=rosa
+M roxo
+J roxo
+K rosa dentro=amarelo
+L ciano dentro=azul
+tapete roxo 4,6 5,6 4,7 5,7
+porta cima 4,1 2 azul
+porta esquerda 1,6 2 ciano
+porta direita 8,6 2 amarelo
+porta baixo 4,12 2 rosa
+porta direita 8,9 2 roxo

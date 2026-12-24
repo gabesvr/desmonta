@@ -1,0 +1,34 @@
+nome Supernova
+dificil 1
+mapa
+#AA.#.BB#
+#AA.#.BB#
+CCDD.EEFF
+CCDD.EEFF
+GG#####HH
+GG#####HH
+II.J#KKLL
+IIJJ#K.LL
+MMNN.OO..
+MMNN.OO..
+
+A azul dentro=laranja,rosa
+B rosa dentro=verde,azul
+C verde dentro=azul,laranja
+D laranja dentro=rosa,verde
+E azul dentro=rosa,verde
+F verde dentro=laranja,rosa
+G rosa dentro=azul,laranja
+H laranja dentro=verde,azul
+I azul dentro=verde,rosa
+J verde dentro=rosa,azul
+K rosa dentro=laranja,verde
+L azul dentro=laranja,verde
+M laranja dentro=azul,rosa
+N verde dentro=azul,laranja
+O laranja dentro=rosa,azul
+
+porta esquerda 1,5 2 rosa
+porta direita 9,5 2 laranja
+porta baixo 2,10 2 azul
+porta baixo 7,10 2 verde

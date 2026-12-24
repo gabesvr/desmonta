@@ -1,0 +1,32 @@
+nome Calabouço
+mapa
+AA..BBB.
+A.##.B.C
+DD..EECC
+.DLLME.C
+GDLLMHH.
+GG...H.I
+G.##JJII
+G.KKKJJI
+
+A vermelho dentro=laranja
+B azul dentro=roxo
+C verde dentro=roxo
+D amarelo dentro=azul
+E roxo dentro=verde
+G rosa dentro=ciano
+H ciano dentro=rosa
+I vermelho dentro=amarelo
+J azul dentro=vermelho
+K verde dentro=roxo
+L amarelo dentro=rosa
+M verde
+
+porta direita 8,6 3 vermelho
+porta cima 6,1 3 azul
+porta esquerda 1,1 3 verde
+porta baixo 6,8 2 amarelo
+porta esquerda 1,6 3 roxo
+porta direita 8,1 2 laranja
+porta cima 1,1 2 rosa
+porta baixo 1,8 2 ciano

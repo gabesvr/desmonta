@@ -1,0 +1,37 @@
+nome Poço do castelo
+mapa
+AAABB.CC
+.ADDBBC.
+EEDFFFGG
+E.H##FIG
+.HH##.II
+JJH##K.I
+JLL.KKMM
+.LNNN..M
+OO.N.PPP
+
+A vermelho
+B azul
+C verde
+D rosa
+E amarelo
+F laranja
+G ciano
+H roxo
+I roxo
+J rosa
+K ciano
+L laranja
+M amarelo dentro=verde
+N azul
+O verde dentro=laranja
+P vermelho
+
+porta direita 8,7 2 vermelho
+porta esquerda 1,8 2 azul
+porta baixo 1,9 2 verde
+porta baixo 7,9 2 amarelo
+porta cima 7,1 2 roxo
+porta esquerda 1,3 2 laranja
+porta cima 1,1 2 rosa
+porta direita 8,1 2 ciano

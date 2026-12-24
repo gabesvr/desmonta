@@ -1,0 +1,27 @@
+nome Coração da rainha
+mapa
+#AA#BB.#
+AACDDBB.
+.CCCDD.E
+FC.G..EE
+FFGGG.E.
+#F.HHH.#
+##II..##
+###..###
+
+A vermelho dentro=azul
+B azul dentro=vermelho
+C verde
+D ciano dentro=vermelho
+E roxo dentro=laranja
+F laranja dentro=roxo
+G verde
+I vermelho dentro=ciano
+H vermelho dentro=ciano
+
+porta direita 8,2 2 vermelho
+porta esquerda 1,2 2 azul
+porta baixo 4,8 2 laranja
+porta cima 2,1 2 roxo
+porta esquerda 1,4 2 ciano
+porta cima 5,1 3 verde

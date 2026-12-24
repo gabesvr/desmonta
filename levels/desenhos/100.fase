@@ -1,0 +1,33 @@
+nome Vulcão
+mapa
+AAA###BBB
+.A.###B.B
+AAA###BBB
+C.CDD.E..
+CCC.D.EEE
+C.C.DDE..
+.FF...GGG
+FF....G.G
+F.....G.G
+HHHII.J.J
+.H..I.JJJ
+.H..II.J.
+
+A roxo dentro=azul
+B amarelo dentro=verde
+C azul dentro=roxo
+D vermelho
+E verde dentro=amarelo
+F verde dentro=laranja
+G amarelo dentro=azul
+H azul dentro=verde
+I laranja dentro=amarelo
+J verde dentro=roxo
+tapete vermelho 4,7 5,7 6,7 4,8 5,8 6,8 4,9 5,9 6,9
+porta cima 1,1 3 verde
+porta cima 7,1 3 azul
+porta esquerda 1,7 3 amarelo
+porta direita 9,7 3 roxo
+porta baixo 4,12 3 vermelho
+porta direita 9,4 3 laranja
+dificil 1

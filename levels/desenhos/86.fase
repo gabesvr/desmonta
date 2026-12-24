@@ -1,0 +1,35 @@
+nome Corrente de chaves
+mapa
+AAAA..B
+CCMD.BB
+.CMDDB.
+EC.FD.G
+EE.F..G
+.EHFFGG
+IIH.JJ.
+I.HHKJJ
+.LLKKK.
+
+A vermelho dentro=azul chave=K
+B azul dentro=laranja chave=H
+C verde
+D amarelo dentro=roxo
+E roxo dentro=verde chave=C
+F laranja dentro=azul
+G rosa dentro=roxo
+H ciano dentro=amarelo
+I vermelho
+J azul dentro=vermelho
+K verde dentro=vermelho
+L amarelo dentro=verde
+M amarelo dentro=laranja
+
+porta direita 7,1 2 vermelho
+porta esquerda 1,2 3 azul
+porta baixo 5,9 3 verde
+porta cima 1,1 2 amarelo
+porta direita 7,3 3 roxo
+porta esquerda 1,6 3 laranja
+porta cima 5,1 2 rosa
+porta cima 3,1 2 ciano
+porta baixo 1,9 4 vermelho

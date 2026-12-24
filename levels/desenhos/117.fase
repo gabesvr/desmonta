@@ -1,0 +1,35 @@
+nome Ameias
+mapa
+AA#BB#CC
+AA#B.#.C
+D.KKK..E
+DD.K.FFE
+D.GG.F.E
+HHGG.FII
+H.LLL.I.
+HJJJJ.I.
+
+A vermelho dentro=azul
+B azul dentro=vermelho
+C verde dentro=vermelho,ciano
+D laranja
+E roxo dentro=laranja
+F rosa dentro=azul
+G ciano dentro=verde
+H vermelho dentro=azul
+I azul
+J verde chave=K
+K amarelo dentro=laranja,roxo
+L amarelo dentro=roxo,laranja
+
+porta cima 1,1 2 azul
+porta cima 4,1 2 ciano
+porta cima 7,1 2 vermelho
+porta baixo 1,8 2 vermelho
+porta baixo 7,8 2 verde
+porta baixo 4,8 2 azul
+porta esquerda 1,3 2 amarelo
+porta direita 8,3 3 laranja
+porta esquerda 1,5 3 roxo
+porta direita 8,6 3 rosa
+porta esquerda 1,8 1 verde

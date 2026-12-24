@@ -59,7 +59,7 @@ func to3(p: Vector2, i: int, y := 0.0) -> Vector3:
 
 func build(level: Dictionary, n: int, saved: Array = []) -> void:
 	lg = Logic.new(level)
-	for b in lg.blocks: total += b.s.size() * (2 if b.in >= 0 else 1)
+	for b in lg.blocks: total += b.s.size() * Logic.layers(b)
 	if saved: lg.restore(saved)
 	tray = Node3D.new(); add_child(tray)
 	var tm := ShaderMaterial.new(); tm.shader = load("res://shaders/tray.gdshader"); tm.set_shader_parameter("board", Vector2(lg.w, lg.h))
@@ -73,6 +73,8 @@ func build(level: Dictionary, n: int, saved: Array = []) -> void:
 	for i in lg.blocks.size():
 		if lg.blocks[i].alive: _block(i)
 		else: views.append({"root": null, "mat": null, "mesh": null, "ice": null, "label": null})
+	Tapete.build(self); Caixote.build(self)
+	for i in lg.blocks.size(): if lg.blocks[i].alive: Chave.build(self, i)
 	crumbs = Crumbs.new(); add_child(crumbs); crumbs.setup(mesh_of("res://assets/models/crumb.glb"), Shop.now("fx"))
 
 func _gate(k: int) -> void:
@@ -91,7 +93,7 @@ func _gate(k: int) -> void:
 func _block(i: int) -> void:
 	var b: Dictionary = lg.blocks[i]; var r := Node3D.new(); add_child(r); r.position = to3(Vector2(b.x, b.y), i)
 	var m := brick_mat(Pal.BLOCK[b.c], Pal.BLOCK[b.in if b.in >= 0 else b.c]); var mesh := block_mesh(b.s)
-	var v := {"root": r, "mat": m, "mesh": inst(mesh, m, r), "ice": null, "label": null}
+	var v := {"root": r, "mat": m, "mesh": inst(mesh, m, r), "ice": null, "label": null, "top": Vector3.ZERO}
 	# célula mais perto do centro, para setas e números ficarem em cima da peça
 	var c := Vector2(b.w, b.h) * 0.5; var best := Vector2.ZERO; var bd := 1e9
 	var filled := func(q: Vector2) -> bool:
@@ -102,15 +104,16 @@ func _block(i: int) -> void:
 		for s in b.s:
 			var q := Vector2(s) + Vector2(.5, .5)
 			if q.distance_to(c) < bd: bd = q.distance_to(c); best = q
-	var top := Vector3(best.x - c.x, 0, best.y - c.y)
+	var top := Vector3(best.x - c.x, 0, best.y - c.y); v.top = top
 	if b.axis > 0:
 		var am := StandardMaterial3D.new(); am.albedo_color = Color.WHITE; am.emission_enabled = true; am.emission = Color(.25, .25, .25); am.roughness = .4
 		var a := inst(mesh_of("res://assets/models/arrow.glb"), am, r); a.position = top + Vector3(0, .67, 0); a.rotation.y = PI / 2 if b.axis == 2 else 0.0; a.scale = Vector3(.98, 1, .98)
-	if lg.frozen(i):
+	if b.ice > lg.removed:
 		var im := ShaderMaterial.new(); im.shader = load("res://shaders/ice.gdshader")
 		v.ice = inst(mesh, im, r); v.ice.scale = Vector3((b.w + .02) / b.w, 1.2, (b.h + .02) / b.h)
 		v.label = number(str(b.ice - lg.removed), 120, r, 1.0); v.label.position += top
 	views.append(v)
+	if b.in2 >= 0: Tripla.build(self, i)
 
 ## Entrada: a bandeja cai na mesa e as peças chovem em cascata.
 func intro() -> void:
@@ -166,7 +169,9 @@ func press(g: Vector2) -> void:
 	if picking: picked.emit(i); return
 	touched.emit()
 	if lg.frozen(i):
-		Sfx.play("locked"); Save.buzz(15); wiggle(views[i].root); return
+		Sfx.play("locked"); Save.buzz(15); wiggle(views[i].root)
+		if lg.chained(i): Chave.show_holder(self, i)
+		return
 	if held >= 0: release()
 	held = i; pos = Vector2(lg.blocks[i].x, lg.blocks[i].y); grab = g - pos; finger = g; lean = Vector2.ZERO
 	Sfx.play("pick", randf_range(.95, 1.1)); Save.buzz(8)
@@ -232,7 +237,7 @@ func _leave(i: int, c: Vector2i, g: int) -> void:
 	mid = Vector3(mid.x, 0, gp.z) if gt.side % 2 == 0 else Vector3(gp.x, 0, mid.z)
 	var spray := func(n: int): for k in n: crumbs.out(mid + side * randf_range(-.5, .5) * wide + Vector3.UP * .75, dir * .5, col, 1)
 	if not gone:   # casca dupla: rói a camada de fora e volta com a cor de dentro
-		var nc: Color = Pal.BLOCK[b.c]; var t := create_tween()
+		var nc: Color = Pal.BLOCK[b.c]; var t := create_tween(); if b.in >= 0: v.mat.set_shader_parameter("studs", Pal.BLOCK[b.in]); Tripla.shed(self, i)
 		t.tween_property(r, "position", base + dir * .16 + Vector3.UP * .1, .1); t.tween_callback(func(): spray.call(10 + b.s.size() * 5); scored.emit(mid, col, b.s.size()); Sfx.play("pop"))
 		t.tween_method(func(x: float): v.mat.set_shader_parameter("body", col.lerp(nc, x)); v.mat.set_shader_parameter("flash", sin(x * PI) * .7), 0.0, 1.0, .22)
 		t.parallel().tween_property(r, "scale", Vector3(.9, 1.15, .9), .1); t.tween_property(r, "scale", Vector3.ONE, .3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -251,6 +256,7 @@ func _leave(i: int, c: Vector2i, g: int) -> void:
 	_after_removal()
 
 func _after_removal() -> void:
+	Chave.after(self); Caixote.after(self)
 	for i in views.size():
 		var v: Dictionary = views[i]
 		if v.ice == null or not lg.blocks[i].alive: continue
@@ -276,7 +282,7 @@ func _pop(n: Node3D, a := 1.35) -> void:
 func smash(list: Array, lift: bool) -> void:
 	for i in list:
 		if not lg.blocks[i].alive: continue
-		var b: Dictionary = lg.blocks[i]; var n: int = b.s.size() * (2 if b.in >= 0 else 1); var r: Node3D = views[i].root; var col: Color = Pal.BLOCK[b.c]
+		var b: Dictionary = lg.blocks[i]; var n: int = b.s.size() * Logic.layers(b); var r: Node3D = views[i].root; var col: Color = Pal.BLOCK[b.c]
 		lg.kill(i)
 		var end := func():
 			for s in b.s: crumbs.out(r.position + Vector3(s.x + .5 - b.w * .5, .5, s.y + .5 - b.h * .5), Vector3.ZERO, col, 9, 1.0, .5)

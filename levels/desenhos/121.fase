@@ -1,0 +1,35 @@
+nome Masmorra dos pilares
+mapa
+...BB.CC
+.DDB..C.
+.D#BE#CF
+GD.EEEFF
+GGH.KK.F
+.HHHK.II
+JJ#.K#LI
+J.MM..LL
+JNNMOO..
+
+B azul
+C verde
+D amarelo
+E roxo
+F laranja
+G rosa
+H ciano dentro=roxo
+I vermelho dentro=verde
+J verde
+K azul dentro=amarelo
+L amarelo
+M roxo
+N laranja dentro=rosa
+O rosa dentro=laranja
+
+porta baixo 7,9 2 vermelho
+porta baixo 4,9 2 azul
+porta cima 1,1 2 verde
+porta cima 7,1 2 amarelo
+porta esquerda 1,5 2 roxo
+porta cima 4,1 2 laranja
+porta direita 8,1 2 rosa
+porta direita 8,4 2 ciano

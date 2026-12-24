@@ -1,0 +1,34 @@
+nome Adega
+mapa
+AA.BBCC
+ADDDBC.
+EED.FF.
+.E...FG
+HE#K#GG
+HH.K..G
+.HKKK.I
+JJ.LLII
+.JJLMMM
+
+A vermelho dentro=verde
+B azul
+C verde
+D laranja
+E roxo dentro=rosa
+G roxo
+H rosa dentro=roxo
+I azul dentro=verde
+J amarelo dentro=azul
+K ciano
+L verde dentro=rosa,laranja
+M azul
+F laranja
+
+porta baixo 6,9 2 vermelho
+porta esquerda 1,8 2 azul
+porta baixo 1,9 2 verde
+porta direita 7,7 2 amarelo
+porta cima 6,1 2 roxo
+porta esquerda 1,2 2 laranja
+porta cima 1,1 2 rosa
+porta baixo 3,9 3 ciano

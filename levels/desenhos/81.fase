@@ -1,0 +1,33 @@
+nome Guarda do tesouro
+mapa
+AABB.C
+.ABBCC
+D.MEE.
+DDMME.
+.D..GG
+HH.IIG
+.H.I..
+JJKKKL
+JJ.K.L
+
+A vermelho dentro=roxo
+B azul chave=C
+C verde dentro=roxo
+D amarelo
+E roxo dentro=ciano
+G rosa dentro=verde
+H ciano dentro=rosa
+I verde
+J amarelo
+K azul dentro=amarelo
+L vermelho dentro=ciano
+M azul dentro=verde
+
+porta baixo 5,9 2 vermelho
+porta esquerda 1,7 3 azul
+porta esquerda 1,1 2 verde
+porta direita 6,1 3 amarelo
+porta baixo 1,9 2 roxo
+porta direita 6,7 3 laranja
+porta cima 1,1 2 rosa
+porta cima 5,1 2 ciano

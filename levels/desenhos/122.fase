@@ -1,0 +1,33 @@
+nome Farol
+mapa
+##AA##
+##Aa##
+BBCCDD
+BBCCDD
+EE##..
+EE##..
+GG2.HH
+GG.3HH
+IIJJKK
+IIJJKK
+LL##MM
+LL.3mM
+
+a amarelo
+m azul
+A verde dentro=vermelho
+B vermelho dentro=azul
+C amarelo dentro=verde
+D azul dentro=amarelo
+G vermelho dentro=verde
+E amarelo dentro=vermelho
+H azul dentro=verde
+I amarelo dentro=vermelho
+J azul
+K verde dentro=amarelo
+L vermelho dentro=azul
+M amarelo dentro=verde
+porta cima 3,1 2 azul
+porta esquerda 1,7 2 vermelho
+porta direita 6,5 2 amarelo
+porta baixo 5,12 2 verde

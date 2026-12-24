@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desmonta!</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #8fd9cc; color: #17423c; font: 18px/1.5 system-ui, sans-serif; display: grid; place-items: center; padding: 24px; }
+  main { background: #fff; border-radius: 24px; padding: 32px 28px; width: 100%; max-width: 440px; }
+  h1 { margin: 0 0 8px; font-size: 32px; line-height: 1.2; }
+  h2 { font-size: 18px; margin: 20px 0 4px; }
+  p { margin: 0 0 16px; }
+  button { width: 100%; min-height: 56px; border: 0; border-radius: 16px; background: #17423c; color: #fff; font: 600 18px system-ui, sans-serif; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  button:focus-visible, summary:focus-visible, a:focus-visible { outline: 3px solid #e08a00; outline-offset: 3px; }
+  details { margin-top: 24px; font-size: 16px; }
+  summary { cursor: pointer; }
+  a { color: #0b5f54; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Desmonta!</h1>
+  <div id="home"><p>Um jogo de quebra-cabeça de blocos. Para entrar com o Google, toque em "Entrar com Google" dentro do jogo.</p>
+    <p><a href="https://github.com/gabesvr/desmonta">Baixar o jogo</a></p></div>
+  <div id="login" hidden><p>Entre com o Google para guardar o seu progresso na conta.</p><button id="go">Entrar com Google</button></div>
+  <div id="done" hidden><p>Pronto. Copie o código e volte ao jogo: ele termina de entrar sozinho.</p><button id="copy">Copiar código</button></div>
+  <p id="msg" role="status" style="margin:16px 0 0"></p>
+  <details id="privacidade"><summary>Privacidade</summary>
+    <h2>O que guardamos</h2><p>Seu e-mail e o seu progresso no jogo: fases, estrelas, moedas, ajudas e itens. No login com Google, o Google também informa o seu nome e a foto ao serviço de login. Os dados ficam no Firebase, do Google.</p>
+    <h2>Para quê</h2><p>Para você continuar em outro aparelho e receber presentes. Não vendemos dados e não há anúncios.</p>
+    <h2>Como apagar</h2><p>No jogo, abra a tela da conta e toque em excluir. A conta e o progresso são apagados de vez.</p>
+    <h2>Contato</h2><p><a href="https://github.com/gabesvr/desmonta/issues">Página do projeto</a>. Ela é pública: não escreva dados pessoais lá.</p>
+  </details>
+</main>
+<script src="/__/firebase/12.6.0/firebase-app-compat.js"></script>
+<script src="/__/firebase/12.6.0/firebase-auth-compat.js"></script>
+<script>
+  const $ = id => document.getElementById(id), say = t => { $('msg').textContent = t; };
+  // o jogo abre esta página com #número: ele volta junto do código, para o jogo só aceitar o pedido que ele mesmo fez
+  const ask = /^#[a-f0-9]{32}$/.test(location.hash) ? location.hash.slice(1) : '';
+  if (location.hash === '#privacidade') $('privacidade').open = true;
+  if (ask) {
+    $('home').hidden = true; $('login').hidden = false;
+    firebase.initializeApp({ apiKey: 'AIzaSyAn_DK0RYXGMRyP775Md1cLm-CJLvIsnTQ', authDomain: location.host, projectId: 'desmonta-jogo' });
+    const auth = firebase.auth(); auth.useDeviceLanguage(); auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+    let code = '';
+    $('go').onclick = async () => {
+      $('go').disabled = true; say('');
+      try {
+        const g = new firebase.auth.GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' });
+        const r = await auth.signInWithPopup(g);
+        code = 'desmonta:' + ask + ':' + r.credential.idToken;
+        auth.signOut(); $('login').hidden = true; $('done').hidden = false; $('copy').focus();
+      } catch (e) {
+        say(/popup-closed|cancelled/.test(e.code) ? 'A janela do Google foi fechada. Tente de novo.' : 'Não deu para entrar agora. Confira a internet e tente de novo.');
+      }
+      $('go').disabled = false;
+    };
+    $('copy').onclick = async () => {
+      try { await navigator.clipboard.writeText(code); say('Copiado. Agora volte ao jogo.'); }
+      catch (e) { say('O navegador não deixou copiar. Toque de novo.'); }
+    };
+  }
+</script>
+</body>
+</html>

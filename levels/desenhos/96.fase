@@ -1,0 +1,36 @@
+nome Cofre dentro do cofre
+mapa
+AAABBBCC
+.ADDB.CE
+FFD..EEE
+F.....II
+FJJ#####
+.JKKLLMM
+NN.K.LM.
+NPP.OOO.
+PP...OQQ
+
+A laranja dentro=amarelo
+B vermelho
+C azul dentro=ciano
+D roxo
+E vermelho
+F ciano
+I ciano dentro=rosa
+J rosa dentro=verde,ciano
+K roxo chave=D
+L verde chave=K
+M rosa dentro=azul
+N rosa chave=K
+O roxo
+P amarelo
+Q amarelo dentro=roxo
+
+porta direita 8,6 2 azul
+porta baixo 4,9 3 vermelho
+porta direita 8,8 2 laranja
+porta cima 1,1 2 verde
+porta esquerda 1,3 2 roxo
+porta baixo 1,9 2 ciano
+porta cima 7,1 2 rosa
+porta direita 8,2 2 amarelo

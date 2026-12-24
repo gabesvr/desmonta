@@ -1,0 +1,32 @@
+nome Ferradura
+mapa
+AAABBBCC
+A.DB.ECC
+DDDEEE1.
+FF.##GGG
+.F.##.G.
+I..##..K
+II.##.KK
+.LL##MK.
+LL.##MMM
+
+A azul
+B vermelho
+C rosa dentro=vermelho
+D verde
+E ciano
+F laranja dentro=verde
+G amarelo dentro=ciano
+I laranja
+K rosa chave=E
+L rosa dentro=vermelho
+M roxo
+
+porta direita 8,8 2 vermelho
+porta esquerda 1,8 2 azul
+porta direita 8,5 2 verde
+porta esquerda 1,4 2 amarelo
+porta baixo 6,9 3 roxo
+porta baixo 1,9 3 rosa
+porta direita 8,1 2 ciano
+porta cima 7,1 2 laranja

@@ -1,0 +1,33 @@
+nome Cinturão de asteroides
+dificil 1
+mapa
+AABB.CC.D
+AABB.CCDD
+EE#####FF
+EE11#11FF
+GG11#11HH
+GG#####H.
+II#####JJ
+II#####JJ
+KKLL.MM..
+KKLL.MM..
+
+; as pedras fecham o atalho do meio; só quem é fino passa quando elas quebram
+A verde dentro=amarelo,ciano
+B ciano dentro=roxo,verde
+C amarelo dentro=verde,roxo
+D roxo dentro=ciano,amarelo
+E amarelo dentro=ciano,verde
+F verde dentro=roxo,ciano
+G roxo dentro=amarelo,verde
+H ciano dentro=verde,amarelo
+I verde dentro=ciano,roxo
+J roxo dentro=verde,ciano
+K ciano dentro=amarelo,roxo
+L amarelo dentro=roxo,verde
+M verde dentro=amarelo,ciano
+
+porta cima 4,1 2 ciano
+porta direita 9,5 2 roxo
+porta baixo 5,10 2 amarelo
+porta esquerda 1,5 2 verde

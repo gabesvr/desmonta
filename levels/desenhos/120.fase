@@ -1,0 +1,37 @@
+nome Nave-mãe
+mapa
+AATT#M.BB
+AATT#M.BB
+CCDD.EEFF
+CCDD.EEFF
+GG#####HH
+GG#####HH
+IIJ.KK.LL
+IIJJKK.LL
+..#UU##..
+..#UU##..
+
+; duas escotilhas trancadas: cada uma abre uma vaga quando a chave sai
+A azul dentro=rosa,verde
+B verde dentro=azul,roxo
+C rosa dentro=azul,verde
+D roxo dentro=verde,rosa
+E azul dentro=verde,roxo
+F verde dentro=azul,rosa
+G roxo dentro=azul,rosa
+H rosa dentro=verde,roxo
+I verde dentro=rosa,azul
+J azul dentro=roxo,verde
+K rosa dentro=azul,verde
+L roxo dentro=azul,rosa
+T amarelo chave=A
+U amarelo chave=J
+
+porta cima 3,1 2 amarelo
+porta baixo 4,10 2 amarelo
+porta cima 8,1 2 roxo
+porta cima 1,1 2 azul
+porta baixo 1,10 2 rosa
+porta baixo 8,10 2 verde
+M ciano chave=D
+porta cima 6,1 1 ciano

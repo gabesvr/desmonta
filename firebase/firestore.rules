@@ -1,0 +1,45 @@
+rules_version = '2';
+// Tudo o que não está aqui é negado.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me(uid) { return request.auth != null && request.auth.uid == uid; }
+    // admins/{uid} é criado uma vez pelo dono do projeto, fora do jogo; nenhuma regra dá acesso a ele.
+    function admin() { return request.auth != null && exists(/databases/$(db)/documents/admins/$(request.auth.uid)); }
+    function between(n, a, b) { return n is int && n >= a && n <= b; }
+
+    function goodSave(d) {
+      return d.keys().hasOnly(['v', 'level', 'stars', 'coins', 'boosters', 'owned', 'using', 'log'])
+        && d.keys().hasAll(['v', 'level', 'stars', 'coins', 'boosters', 'owned', 'using', 'log'])
+        && between(d.v, 1, 99) && between(d.level, 1, 10000) && between(d.coins, 0, 100000000)
+        && d.stars is map && d.stars.size() <= 10000
+        && d.boosters is map && d.boosters.size() <= 20
+        && d.owned is map && d.owned.size() <= 1000
+        && d.using is map && d.using.size() <= 20
+        && d.log is list && d.log.size() <= 20;
+    }
+    match /saves/{uid} {
+      allow get, delete: if me(uid);
+      allow create, update: if me(uid) && goodSave(request.resource.data);
+    }
+
+    // Serve para o administrador achar a conta pelo e-mail: só entra e-mail confirmado, e só o do próprio login.
+    match /accounts/{uid} {
+      allow get: if me(uid) || admin();
+      allow list: if admin();
+      allow delete: if me(uid);
+      allow create, update: if me(uid) && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['email']) && request.resource.data.email == request.auth.token.email;
+    }
+
+    match /gifts/{uid}/items/{id} {
+      allow read, delete: if me(uid) || admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['kind', 'id', 'msg', 'at']) && request.resource.data.keys().hasAll(['kind', 'id', 'at'])
+        && request.resource.data.kind in ['theme', 'hat', 'fx', 'song']
+        && request.resource.data.id is string && request.resource.data.id.matches('[a-z0-9_]{1,40}')
+        && id == request.resource.data.kind + '_' + request.resource.data.id
+        && request.resource.data.get('msg', '') is string && request.resource.data.get('msg', '').size() <= 200
+        && request.resource.data.at is timestamp;
+    }
+  }
+}

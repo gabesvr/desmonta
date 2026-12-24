@@ -1,0 +1,32 @@
+nome Fosso do castelo
+mapa
+AAABB.CCC
+.ADDBBCEE
+HHDFFF..E
+H..###..I
+H..###KII
+..LLMMKKI
+.LL.MOOO.
+......O..
+
+A vermelho
+B verde
+C azul
+D rosa dentro=roxo
+E azul
+F azul
+H laranja
+I ciano
+K laranja dentro=ciano,roxo
+L amarelo
+M ciano
+O roxo
+
+porta direita 9,7 2 vermelho
+porta esquerda 1,7 2 azul
+porta baixo 7,8 3 verde
+porta direita 9,1 2 amarelo
+porta esquerda 1,1 2 roxo
+porta cima 8,1 2 laranja
+porta cima 1,1 2 ciano
+porta baixo 4,8 2 rosa
