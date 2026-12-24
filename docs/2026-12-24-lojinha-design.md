@@ -26,7 +26,7 @@ Minha música: a pessoa escolhe um arquivo do aparelho (mp3, ogg ou wav) e o pon
 3. Uma cena por tema: liberdade maior, mas repete mesa, luz e bandeja em cada uma.
 
 ## Atualização
-O jogo consulta a última versão publicada no GitHub ao abrir, no máximo uma vez a cada 6 horas. Se for mais nova, mostra a janela com as novidades, **Atualizar** (abre o download do sistema da pessoa) e **Agora não** (só volta a avisar no dia seguinte). O link só é aceito se for do próprio repositório.
+O jogo consulta a última versão publicada no GitHub ao abrir, no máximo uma vez a cada 15 minutos. Se for mais nova, mostra a janela com as novidades, **Atualizar** (abre o download do sistema da pessoa) e **Agora não** (só volta a avisar no dia seguinte). O link só é aceito se for do próprio repositório.
 
 ## Preparado para depois (0.6.0)
 Itens podem ser marcados como exclusivos (`gift`): só aparecem para quem ganhou. A conta, o save na nuvem e o envio de presentes ficam para a 0.6.0.

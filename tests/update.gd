@@ -49,15 +49,15 @@ func _initialize() -> void:
 	var md := "## Novidades\r\n\r\n\r\nAgora **tem** *loja* e `temas`.\n\n- **Efeitos**: [veja](https://x.y/z)\n* Item_com_traço\n![foto](a.png)\n<!-- oculto -->\n---\n\n**Como instalar**\n- baixe o `.apk`"
 	ok("markdown limpo: " + S.clean(md), S.clean(md) == "Novidades\n\nAgora tem loja e temas.\n\n• Efeitos: veja\n• Item_com_traço")
 	var long: String = S.clean("palavra ".repeat(900)); ok("texto cortado", long.length() <= S.MAX_NOTES + 1 and long.ends_with("palavra…"))
-	# intervalo de 6 horas
+	# intervalo de 15 minutos
 	var now := 2000000000.0
-	ok("primeira consulta", S.due(0, now)); ok("5h59 ainda não", not S.due(now - 21540, now)); ok("6h consulta", S.due(now - 21600, now)); ok("relógio atrasado não trava", S.due(now + 90000, now))
+	ok("primeira consulta", S.due(0, now)); ok("14 min ainda não", not S.due(now - 840, now)); ok("15 min consulta", S.due(now - 900, now)); ok("relógio atrasado não trava", S.due(now + 90000, now))
 	# janela: tela inicial, "Agora não" e dia seguinte
 	var path := "user://update_test.cfg"; DirAccess.remove_absolute(path)
 	var u = S.new(); u.path = path; u.delay = 0.0; u.today = "2026-01-01"; u.os = "Android"; u.current = "0.4.0"; u.online = false; root.add_child(u)
 	var m := FakeMain.new(); root.add_child(m)
 	u._got(HTTPRequest.RESULT_SUCCESS, 403, [], r.to_utf8_buffer()); ok("limite do GitHub ignorado", u.info.is_empty())
-	u._got(HTTPRequest.RESULT_CANT_RESOLVE, 0, [], PackedByteArray()); ok("sem internet não gasta as 6 horas", u.last == 0)
+	u._got(HTTPRequest.RESULT_CANT_RESOLVE, 0, [], PackedByteArray()); ok("sem internet não gasta o intervalo", u.last == 0)
 	m.home(); u.check(m); m.home(); u._got(HTTPRequest.RESULT_SUCCESS, 200, [], r.to_utf8_buffer()); await wait(); ok("saiu da tela inicial: espera", m.opened == 0)
 	m.board = 1; u.check(m); await wait(); ok("nunca durante a fase", m.opened == 0); m.board = null
 	m.pop = Control.new(); m.add_child(m.pop); u.check(m); await wait(); ok("outra janela aberta: espera", m.opened == 0); m._close()
@@ -70,6 +70,17 @@ func _initialize() -> void:
 	u2.check(m); await wait(); ok("não repete ao reabrir o jogo no mesmo dia", m.opened == 1)
 	u2.today = "2026-01-02"; u2.check(m); await wait(); ok("volta no dia seguinte, sem nova consulta", m.opened == 2)
 	m._close(); await wait(); u2.today = "2026-01-03"; u2.current = "0.5.0"; u2.check(m); await wait(); ok("já atualizado: não avisa", m.opened == 2)
+	# botão: responde na hora e passa por cima do "Agora não" do mesmo dia
+	var said := []; u2.told.connect(func(t): said.append(t)); u2.info = {}; ok("botão sem novidade", u2.label() == "Procurar atualização")
+	u2.ask(m); u2._got(HTTPRequest.RESULT_CANT_RESOLVE, 0, [], PackedByteArray()); ok("botão sem internet", said == ["Procurando...", "Sem internet, tente de novo"])
+	u2.ask(m); u2._got(HTTPRequest.RESULT_SUCCESS, 403, [], r.to_utf8_buffer()); ok("botão no limite do GitHub", said[-1] == "Não deu, tente mais tarde")
+	u2.ask(m); u2._got(HTTPRequest.RESULT_SUCCESS, 200, [], "{}".to_utf8_buffer()); ok("botão com resposta inválida", said[-1] == "Não deu, tente mais tarde")
+	u2.ask(m); u2._got(HTTPRequest.RESULT_SUCCESS, 200, [], r.to_utf8_buffer()); await wait(); ok("botão já atualizado", said[-1] == "Já é a mais nova" and m.opened == 2)
+	u2.current = "0.4.0"; u2.quiet = u2.today; u2.shown = u2.today; u2.ask(m); u2._got(HTTPRequest.RESULT_SUCCESS, 200, [], r.to_utf8_buffer()); await wait(); ok("botão acha e abre na hora", m.opened == 3 and said[-1] == "Atualizar para a 0.5.0")
+	m._close(); await wait(); u2.ask(m); await wait(); ok("botão reabre o que já achou", m.opened == 4); m._close(); await wait()
+	m._popup(); m.pop.set_meta("options", true); u2.ask(m); await wait(); ok("botão troca a janela de Opções", m.opened == 6); m._close(); await wait()
+	m._popup(); u2.ask(m); await wait(); ok("botão não cobre outra janela", m.opened == 7); m._close(); await wait()
+	var many := said.size(); u2._got(HTTPRequest.RESULT_CANT_RESOLVE, 0, [], PackedByteArray()); ok("consulta sozinha não fala", said.size() == many)
 	DirAccess.remove_absolute(path); u2.queue_free(); m.queue_free(); await wait()
 	print("%d testes, %d falhas" % [total, bad]); quit(1 if bad else 0)
 

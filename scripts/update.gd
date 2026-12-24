@@ -1,8 +1,9 @@
 extends Node
 ## Vê no GitHub se saiu versão nova. Sem internet, fica quieto.
 signal found(info: Dictionary)   # {version, url, notes}
+signal told(text: String)        # resposta para quem tocou em "Procurar atualização"
 const API := "https://api.github.com/repos/gabesvr/desmonta/releases/latest"
-const EVERY := 6 * 3600.0        # segundos entre consultas
+const EVERY := 15 * 60.0         # segundos entre consultas; o GitHub aceita 60 por hora
 const MAX_NOTES := 600           # letras das novidades
 const FILES := {"Android": ".apk", "Windows": "-windows.zip", "Linux": "-linux.tar.gz"}
 var path := "user://update.cfg"
@@ -18,6 +19,7 @@ var info := {}                   # versão nova já encontrada
 var main: Node3D
 var home: Control                # a tela inicial que pediu o aviso
 var http: HTTPRequest
+var asked := false               # a consulta em curso foi pedida pelo botão
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args(): if a.begins_with("--demo"): online = false
@@ -30,18 +32,43 @@ func check(m: Node3D) -> void:
 	main = m; home = m.screen; _offer()
 	var now := Time.get_unix_time_from_system()
 	if not online or http or not due(last, now): return
+	_fetch(now)
+
+## Botão das Opções: consulta na hora, sem esperar o intervalo nem o dia seguinte de "Agora não".
+func ask(m: Node3D) -> void:
+	main = m; home = m.screen
+	if _new():
+		if _free(): _window()
+		return
+	asked = true; told.emit("Procurando...")
+	if online and not http: _fetch(Time.get_unix_time_from_system())
+
+## O que o botão diz ao abrir as Opções.
+func label() -> String: return "Atualizar para a " + str(info.version) if _new() else "Procurar atualização"
+
+func _new() -> bool: return not info.is_empty() and newer(info.version, current)
+
+func _fetch(now: float) -> void:
 	last = now; _store()
 	http = HTTPRequest.new(); http.use_threads = true; http.timeout = 12; http.body_size_limit = 1 << 20; add_child(http); http.request_completed.connect(_got)
 	if http.request(API, ["User-Agent: Desmonta/" + current, "Accept: application/vnd.github+json"]) != OK: _got(HTTPRequest.RESULT_CANT_CONNECT, 0, [], PackedByteArray())
 
 func _got(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if http: http.queue_free(); http = null
+	var me := asked; asked = false
 	# sem internet a consulta nem saiu do aparelho: tenta de novo na próxima vez
-	if result in [HTTPRequest.RESULT_CANT_RESOLVE, HTTPRequest.RESULT_CANT_CONNECT]: last = 0; _store(); return
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200: return
+	if result in [HTTPRequest.RESULT_CANT_RESOLVE, HTTPRequest.RESULT_CANT_CONNECT]: last = 0; _store(); _tell(me, "Sem internet, tente de novo"); return
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200: _tell(me, "Não deu, tente mais tarde"); return
 	var txt := body.get_string_from_utf8(); var r := read(txt, current, os)
-	if r.is_empty(): return
-	info = r; _store(txt); found.emit(info); _offer()
+	if r.is_empty(): _tell(me, "Já é a mais nova" if latest(txt, current) else "Não deu, tente mais tarde"); return
+	info = r; _store(txt); found.emit(info); told.emit(label())
+	if not me: _offer()
+	elif _free(): _window()
+
+## Para quem pediu, a janela pode trocar a de Opções, mas nenhuma outra.
+func _free() -> bool: return is_instance_valid(main) and is_instance_valid(home) and main.screen == home and not main.board and (not main.pop or main.pop.has_meta("options"))
+
+func _tell(me: bool, text: String) -> void: if me: told.emit(text)
 
 func _store(release := "") -> void:
 	var c := ConfigFile.new(); c.load(path); c.set_value("update", "last", last); c.set_value("update", "quiet", quiet)
@@ -52,7 +79,7 @@ func _day() -> String: return today if today != "" else Time.get_date_string_fro
 
 ## Só na tela inicial que chamou, sem outra janela e no máximo uma vez por dia.
 func _can() -> bool:
-	return not info.is_empty() and newer(info.version, current) and quiet != _day() and shown != _day() and is_instance_valid(main) and is_instance_valid(home) and main.screen == home and not main.pop and not main.board
+	return _new() and quiet != _day() and shown != _day() and is_instance_valid(main) and is_instance_valid(home) and main.screen == home and not main.pop and not main.board
 
 func _offer() -> void:
 	if not _can(): return
@@ -105,6 +132,12 @@ static func read(txt: String, mine: String, system: String) -> Dictionary:
 		var url: Variant = f.get("browser_download_url")
 		if url is String and url.ends_with(FILES[system]) and safe(url): return {"version": tag.trim_prefix("v"), "url": url, "notes": clean(body) if body is String else ""}
 	return {}
+
+## A resposta traz uma versão válida que não é mais nova que a instalada?
+static func latest(txt: String, mine: String) -> bool:
+	var j := JSON.new()
+	if j.parse(txt) != OK or not j.data is Dictionary or not j.data.get("tag_name") is String: return false
+	return not parts(j.data.tag_name).is_empty() and not newer(j.data.tag_name, mine)
 
 ## Só arquivos das releases deste repositório, sem ".." nem "%" que levem a outro lugar.
 static func safe(url: String) -> bool:

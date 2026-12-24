@@ -24,6 +24,7 @@ func run(w: String) -> void:
 			m.home(); await wait(1.2); await shot("cont_home"); var q: int = Save.last; print("LAST %d" % q); m.game(q); await wait(3.2); await shot("cont_a")
 			print("VOLTOU %s relogio=%d/%d" % [JSON.stringify(m.board.lg.snapshot()).md5_text(), m.limit - m.spent, m.limit]); await play(q, m.levels[q - 1].sol.size() / 2)
 			print("DEPOIS fase=%d guardadas=%d" % [Save.level, Save.runs.size()])
+		"options": m.home(); await wait(.8); m.options(); await wait(.7); await shot("options"); Cloud.on = true; m.options(); await wait(.7); await shot("options_conta"); Cloud.on = false
 		"credits": m.home(); await wait(.8); m.credits(); await wait(.7); await shot("credits")
 		"home": m.home(); await wait(1.2); await shot("home")
 		"shop":   # as 4 abas, com prévia, sem moedas, compra e troca

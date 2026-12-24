@@ -186,15 +186,16 @@ func home() -> void:
 	var half := not _run(lvl).is_empty()
 	var play := UI.button(("Continuar fase %d" if half else "Jogar fase %d") % lvl, Pal.RED, func(): game(lvl), "play", 68, Vector2(640, 176), 54); _put(play, Control.PRESET_CENTER_BOTTOM, Vector2(0, -400 - safe_bot)); UI.pop_in(play, .2)
 	play.resized.connect(func(): play.pivot_offset = play.size / 2)
-	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 16 if Cloud.on else 24); var wide := Vector2(226 if Cloud.on else 250, 124)
-	for b in [UI.button("Fases", Pal.PAPER, select, "grid", 42, wide), UI.button("Loja", Pal.PAPER, shop, "shop", 42, wide)]: b.add_theme_constant_override("icon_max_width", 54); b.add_theme_constant_override("h_separation", 12); row.add_child(b)
-	if Cloud.on: row.add_child(UI.button("", Pal.PAPER, account, "user", 46, Vector2(116, 124)))
-	row.add_child(_toggle("music", "music", "nomusic")); row.add_child(_toggle("sound", "sound", "mute")); row.add_child(_toggle("haptics", "buzz", "nobuzz"))
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24); var wide := Vector2(300, 124)
+	for b in [UI.button("Fases", Pal.PAPER, select, "grid", 42, wide), UI.button("Loja", Pal.PAPER, shop, "shop", 42, wide), UI.button("Opções", Pal.PAPER, options, "options", 42, wide)]: b.add_theme_constant_override("icon_max_width", 54); b.add_theme_constant_override("h_separation", 12); row.add_child(b)
 	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -225 - safe_bot)); UI.pop_in(row, .3)
 	var by := Button.new(); by.flat = true; by.focus_mode = Control.FOCUS_NONE; by.text = "Desenvolvido por Gabriel Vieira"; by.add_theme_font_override("font", UI.body); by.add_theme_font_size_override("font_size", 38)
 	for k in ["font_color", "font_hover_color", "font_pressed_color"]: by.add_theme_color_override(k, Color("fff3dc") if Themes.LOOKS.has(Shop.now("theme")) else Color("5a3a78"))
 	if Themes.LOOKS.has(Shop.now("theme")): by.add_theme_constant_override("outline_size", 14); by.add_theme_color_override("font_outline_color", Color("23203a"))
-	by.custom_minimum_size = Vector2(700, 100); by.pressed.connect(credits); _put(by, Control.PRESET_CENTER_BOTTOM, Vector2(0, -80 - safe_bot))
+	by.custom_minimum_size = Vector2(700, 76); by.pressed.connect(credits); _put(by, Control.PRESET_CENTER_BOTTOM, Vector2(0, -104 - safe_bot))
+	var vl := UI.label("Versão " + Update.current, 32, by.get_theme_color("font_color"), UI.body)
+	if Themes.LOOKS.has(Shop.now("theme")): vl.add_theme_constant_override("outline_size", 14); vl.add_theme_color_override("font_outline_color", Color("23203a"))
+	_put(vl, Control.PRESET_CENTER_BOTTOM, Vector2(0, -68 - safe_bot))
 	Update.check(self); news()
 
 # ---------------- conta ----------------
@@ -245,6 +246,16 @@ func _radio() -> void:
 	b.text = Music.title; b.pressed.connect(func(): Sfx.play("button"); Music.skip()); _put(b, Control.PRESET_TOP_LEFT, Vector2(36, 44 + safe_top)); b.visible = Save.music
 	var f := func(t: String): if is_instance_valid(b): b.text = t; b.reset_size()
 	Music.changed.connect(f); b.tree_exiting.connect(func(): Music.changed.disconnect(f)); b.set_meta("radio", true); b.name = "Radio"
+
+## Som, vibração, conta e atualização. A marca "options" deixa o aviso de versão nova abrir por cima.
+func options() -> void:
+	var v := _popup(); pop.set_meta("options", true); v.add_child(UI.label("Opções", 88))
+	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 28); v.add_child(h)
+	for t in [["Música", "music", "music", "nomusic"], ["Sons", "sound", "sound", "mute"], ["Vibração", "haptics", "buzz", "nobuzz"]]:
+		var c := VBoxContainer.new(); c.add_theme_constant_override("separation", 14); var b := _toggle(t[1], t[2], t[3], Pal.AQUA); b.custom_minimum_size = Vector2(208, 132); c.add_child(b); c.add_child(UI.label(t[0], 36, Color("4f747b"), UI.body)); h.add_child(c)
+	if Cloud.on: v.add_child(UI.button("Conta", Pal.AQUA, func(): _close(); account(), "user", 50, Vector2(0, 136)))
+	var up := UI.button(Update.label(), Pal.AQUA, func(): Update.ask(self), "", 46, Vector2(0, 136)); Update.told.connect(up.set_text); v.add_child(up)
+	v.add_child(UI.label("Versão " + Update.current, 34, Color("6b8f96"), UI.body)); v.add_child(UI.button("Fechar", Pal.RED, _close, "", 50, Vector2(0, 136)))
 
 func credits() -> void:
 	Sfx.play("button"); var v := _popup(); v.add_theme_constant_override("separation", 14); v.add_child(UI.label("Créditos", 88))
