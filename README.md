@@ -16,9 +16,9 @@
 
 | Sistema | Arquivo |
 |---|---|
-| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.6.0.apk](https://github.com/gabesvr/desmonta/releases/download/v0.6.0/Desmonta-0.6.0.apk) |
-| **Windows** 64 bits | [Desmonta-0.6.0-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.6.0/Desmonta-0.6.0-windows.zip) |
-| **Linux** 64 bits | [Desmonta-0.6.0-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.6.0/Desmonta-0.6.0-linux.tar.gz) |
+| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.6.1.apk](https://github.com/gabesvr/desmonta/releases/download/v0.6.1/Desmonta-0.6.1.apk) |
+| **Windows** 64 bits | [Desmonta-0.6.1-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.6.1/Desmonta-0.6.1-windows.zip) |
+| **Linux** 64 bits | [Desmonta-0.6.1-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.6.1/Desmonta-0.6.1-linux.tar.gz) |
 
 O jogo não está na Play Store: no Android, abra o APK e permita a instalação de fontes desconhecidas quando o celular pedir. No Windows, pode aparecer o aviso do SmartScreen, porque o programa não tem assinatura digital.
 
@@ -36,6 +36,7 @@ O jogo não está na Play Store: no Android, abra o APK e permita a instalação
 - **Loja** com as moedas que você ganha jogando: 4 temas, 5 roupinhas para o mascote, 4 kits de efeito e 4 músicas de vitória, tudo só visual e sonoro
 - **Minha música**: escolha um trecho de uma música sua para tocar na vitória; o arquivo não sai do aparelho
 - **Conta** com Google ou e-mail: o progresso fica guardado e volta quando você entra em outro aparelho
+- **Presentes**: moedas e itens que chegam direto na sua conta
 - **Avisa quando sai versão nova**, e dá para jogar sem internet
 - Trilha **lofi**
 - Sem anúncios e sem compras
