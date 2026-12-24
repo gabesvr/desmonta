@@ -8,5 +8,6 @@ Desenvolvido por **Gabriel Vieira**.
 - Estalos: cogitollc — https://opengameart.org/content/pop-sounds
 - Chuva: alxl — https://opengameart.org/content/rain-on-window-loop (várias licenças; usada a CC0)
 - Demais efeitos: sintetizados em `tools/sfx.cpp`
+- Sons dos kits e músicas de vitória (Lofi, Caixinha, 8-bit e Festa): feitos para o jogo em `tools/kits.cpp`
 
 Fontes Bagel Fat One e Nunito: SIL Open Font License. Engine: Godot (MIT). Modelos: Blender.

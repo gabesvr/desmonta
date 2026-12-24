@@ -26,6 +26,28 @@ func run(w: String) -> void:
 			print("DEPOIS fase=%d guardadas=%d" % [Save.level, Save.runs.size()])
 		"credits": m.home(); await wait(.8); m.credits(); await wait(.7); await shot("credits")
 		"home": m.home(); await wait(1.2); await shot("home")
+		"shop":   # as 4 abas, com prévia, sem moedas, compra e troca
+			Save.coins = 700; m.shop(); await wait(1.0); var s: ShopScreen = m.screen.get_child(0)
+			for k in Shop.KINDS:
+				s.open(k); await wait(.8); await shot("shop_%s" % k); s.choose(Shop.list(k)[3].id); await wait(1.75); await shot("shop_%s_try" % k)
+			s.open("song"); s.choose("mine"); await wait(.6); s._buy(); await wait(.8); await shot("shop_mine")
+			Save.coins = 900; s.open("hat"); s.choose("coroa"); s._buy(); s.open("theme"); s.choose("space"); await wait(.5); await shot("shop_miss"); s._flip(); await wait(.5); await shot("shop_table")
+			m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(1.3); await shot("shop_home"); print("LOJA tela=%s previa=%s moedas=%d em uso=%s" % [m.screen.get_children().size() > 0 and m.mascot.is_inside_tree(), Shop.trying, Save.coins, Save.using])
+		"shopthemes":   # cada tema com o céu do início e com a mesa
+			m.shop(); await wait(.6); var s: ShopScreen = m.screen.get_child(0)
+			for i in Shop.list("theme"):
+				s.choose(i.id); await wait(.6); await shot("theme_%s" % i.id); s._flip(); await wait(.4); await shot("theme_%s_mesa" % i.id); s._flip()
+			m.home(); await wait(1.0); await shot("theme_out"); print("TEMA previa=%s" % Shop.trying)
+		"shopmine":   # Minha música com arquivo de teste, voltar do Android e saída no meio da demonstração
+			Songs.file = "user://teste_musica"; Save.coins = 600; m.shop(); await wait(.6); var s: ShopScreen = m.screen.get_child(0); s.open("song"); s.choose("mine")
+			var f := FileAccess.open(Songs.file, FileAccess.WRITE); f.store_buffer(FileAccess.get_file_as_bytes("res://assets/songs/lofi.ogg")); f.close()
+			print("COMPROU %s" % Shop.buy("song", "mine")); s.refresh(); s.choose("mine"); await wait(.8); print("PREVIA tocando=%s" % Songs.p.playing); await shot("mine_shop"); m.pick_song(); await wait(.8); await shot("mine_pick")
+			m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(.3); print("VOLTAR 1: janela=%s na loja=%s em uso=%s" % [Songs.is_open(), is_instance_valid(s) and not s.gone, Shop.now("song")])
+			m.pick_song(); Songs._confirm(); await wait(.3); Shop.trying = {}; print("ESCOLHEU em uso=%s" % Shop.now("song")); await shot("mine_used")
+			for k in 3: for t in Shop.KINDS: s.open(t); for i in Shop.list(t): s.choose(i.id); await wait(.12)
+			s.open("song"); s.choose("festa"); s.open("fx"); s.choose("star"); await wait(1.1); m.notification(NOTIFICATION_WM_GO_BACK_REQUEST); await wait(.2); print("VOLTAR 2: previa=%s tocando=%s mascote=%s" % [Shop.trying, Songs.p.playing, is_instance_valid(m.mascot)])
+			await wait(2.5); print("AMOSTRAS soltas=%d" % m.get_children().filter(func(c): return c is Board).size())
+			for e in ["", ".cfg", ".tmp"]: if FileAccess.file_exists("user://teste_musica" + e): DirAccess.remove_absolute("user://teste_musica" + e)
 		"select": Save.level = 63; Save.stars = {1: 3, 2: 2, 3: 3, 13: 3, 14: 1, 50: 3, 60: 1, 62: 2}; m.select(); await wait(1.2); await shot("select")
 		"pause": m.game(12); await wait(2.2); m.pause(); await wait(.7); await shot("pause")
 		"over": m.game(12); await wait(2.2); m.started = true; m.spent = m.limit * .6 - .5; await wait(2); await shot("over2"); m.spent = m.limit * 3; await wait(1); await shot("over1"); print("OVER acabou=%s estrelas=%d" % [m.ended, m._stars()]); await play(12)

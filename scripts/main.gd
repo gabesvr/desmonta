@@ -79,10 +79,12 @@ func _scenery(level_n: int) -> void:
 		var m: ShaderMaterial = table.get_meta("mat"); var c: Array = THEMES[((level_n - 1) / 10) % THEMES.size()]
 		m.set_shader_parameter("a", Color(c[0])); m.set_shader_parameter("b", Color(c[1])); table.material_override = m; table.position.y = -.36
 	petals.visible = level_n <= 0 or (level_n - 1) / 10 % 4 == 1; Music.rainy(level_n > 0 and (level_n - 1) / 10 % 4 == 3)
+	Themes.scenery(self, level_n)
 
 func _notification(w: int) -> void:
 	if w in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST]: _keep()
 	if w == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if Songs.back(): return   # estava escolhendo a música
 		if running and not pop: pause()
 		elif pop and not running and not board: _close()
 		elif screen and screen.name == "Home": get_tree().quit()
@@ -100,8 +102,10 @@ func _world() -> void:
 
 ## Aproxima a câmera até o tabuleiro caber entre o topo e as ajudas.
 func _frame() -> void:
-	var vs := get_viewport().get_visible_rect().size; var area := Rect2(26, 330 + safe_top, vs.x - 52, vs.y - 330 - 290 - safe_top - safe_bot)
-	var hw := board.lg.w * .5 + 1.08; var hh := board.lg.h * .5 + 1.08; var back := cam.basis.z; var off := Vector3.ZERO; var dist := 40.0
+	var vs := get_viewport().get_visible_rect().size; _frame_in(board, Rect2(26, 330 + safe_top, vs.x - 52, vs.y - 330 - 290 - safe_top - safe_bot))
+
+func _frame_in(b3: Board, area: Rect2) -> void:
+	var hw := b3.lg.w * .5 + 1.08; var hh := b3.lg.h * .5 + 1.08; var back := cam.basis.z; var off := Vector3.ZERO; var dist := 40.0
 	for it in 24:
 		cam.position = back * dist + off
 		var r := Rect2(cam.unproject_position(Vector3(-hw, .4, -hh)), Vector2.ZERO)
@@ -137,6 +141,7 @@ func _clock() -> void:
 func _stars() -> int: return 3 if limit <= 0 or spent < limit * STAR[0] else 2 if spent < limit * STAR[1] else 1
 
 func _screen(nm: String) -> Control:
+	for c in (screen.get_children() if screen else []): if c is ShopScreen: c.leave()   # antes de montar o cenário da próxima tela
 	if screen: screen.queue_free()
 	if pop: pop.queue_free(); pop = null
 	screen = Control.new(); screen.name = nm; screen.set_anchors_preset(Control.PRESET_FULL_RECT); screen.mouse_filter = Control.MOUSE_FILTER_IGNORE; ui.add_child(screen); return screen
@@ -174,15 +179,16 @@ func home() -> void:
 	var play := UI.button(("Continuar fase %d" if half else "Jogar fase %d") % lvl, Pal.RED, func(): game(lvl), "play", 68, Vector2(640, 176), 54); _put(play, Control.PRESET_CENTER_BOTTOM, Vector2(0, -400 - safe_bot)); UI.pop_in(play, .2)
 	play.resized.connect(func(): play.pivot_offset = play.size / 2)
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 24)
-	row.add_child(UI.button("Fases", Pal.PAPER, select, "grid", 46, Vector2(280, 124)))
+	row.add_child(UI.button("Fases", Pal.PAPER, select, "grid", 46, Vector2(250, 124))); row.add_child(UI.button("Loja", Pal.PAPER, shop, "shop", 46, Vector2(250, 124)))
 	row.add_child(_toggle("music", "music", "nomusic")); row.add_child(_toggle("sound", "sound", "mute")); row.add_child(_toggle("haptics", "buzz", "nobuzz"))
 	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -225 - safe_bot)); UI.pop_in(row, .3)
 	var by := Button.new(); by.flat = true; by.focus_mode = Control.FOCUS_NONE; by.text = "Desenvolvido por Gabriel Vieira"; by.add_theme_font_override("font", UI.body); by.add_theme_font_size_override("font_size", 38)
 	for k in ["font_color", "font_hover_color", "font_pressed_color"]: by.add_theme_color_override(k, Color("5a3a78"))
 	by.custom_minimum_size = Vector2(700, 100); by.pressed.connect(credits); _put(by, Control.PRESET_CENTER_BOTTOM, Vector2(0, -80 - safe_bot))
+	Update.check(self)
 
 func _mascot() -> void:
-	mascot = UI.image("mascot", 0); mascot.custom_minimum_size = Vector2(640, 560); mascot.mouse_filter = Control.MOUSE_FILTER_STOP; _put(mascot, Control.PRESET_CENTER, Vector2(0, -10)); UI.pop_in(mascot, .12); var m := mascot
+	mascot = UI.mascot(Shop.now("hat")); mascot.mouse_filter = Control.MOUSE_FILTER_STOP; _put(mascot, Control.PRESET_CENTER, Vector2(0, -10)); UI.pop_in(mascot, .12); var m := mascot
 	await get_tree().create_timer(.65).timeout
 	if not is_instance_valid(m): return
 	m.pivot_offset = Vector2(320, 500); var y := m.position.y; var t := m.create_tween().set_loops()
@@ -206,6 +212,15 @@ func credits() -> void:
 	for c in [["Desenvolvido por", "Gabriel Vieira"], ["Música lofi", "HoliznaCC0"], ["Sons", "zq, Kenney e OpenGameArt"], ["Feito com", "Godot e Blender"]]:
 		var g := Control.new(); g.custom_minimum_size.y = 8; v.add_child(g); v.add_child(UI.label(c[0], 34, Color("6b8f96"), UI.body)); v.add_child(UI.label(c[1], 64 if c[1] == "Gabriel Vieira" else 46, Pal.RED if c[1] == "Gabriel Vieira" else Pal.INK))
 	var s := Control.new(); s.custom_minimum_size.y = 20; v.add_child(s); v.add_child(UI.button("Fechar", Pal.AQUA, _close, "", 50, Vector2(0, 136)))
+
+func shop() -> void:
+	_drop_board(); _screen("Shop"); _toys(); _scenery(0); toys.visible = false; Music.muffle(false); screen.add_child(ShopScreen.new(self))
+
+## Escolhe o arquivo da "Minha música" e já deixa em uso. Fica aqui porque a loja pode ter sido fechada antes da resposta.
+func pick_song() -> void:
+	Songs.pick(func(ok: bool):
+		if ok: Shop.use("song", "mine")
+		if screen: for c in screen.get_children(): if c is ShopScreen: c.refresh())
 
 func _toggle(key: String, on: String, off: String, col := Pal.PAPER) -> Button:
 	var b := UI.button("", col, func(): pass, on if Save.get(key) else off, 46, Vector2(124, 124))
@@ -430,7 +445,7 @@ func win() -> void:
 	if ended: return
 	ended = true; running = false; Save.drop_run(n); _unhelp(); var st := _stars()
 	var gain := 20 + 10 * st + int(levels[n - 1].hard) * 30; Save.level = maxi(Save.level, mini(n + 1, levels.size())); Save.stars[n] = maxi(st, Save.stars.get(n, 0)); Save.store()
-	board.outro(); Sfx.play("win"); Save.buzz(60)
+	board.outro(); Songs.win(); Save.buzz(60)
 	for i in 5: board.crumbs.burst(Vector3(randf_range(-2.5, 2.5), .5, randf_range(-3, 3)), Vector3.ZERO, Pal.BLOCK[i], 34, 1.5, 1.4)
 	var b := board; await get_tree().create_timer(.8).timeout
 	if b != board: return

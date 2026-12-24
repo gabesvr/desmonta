@@ -16,9 +16,9 @@
 
 | Sistema | Arquivo |
 |---|---|
-| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.4.0.apk](https://github.com/gabesvr/desmonta/releases/download/v0.4.0/Desmonta-0.4.0.apk) |
-| **Windows** 64 bits | [Desmonta-0.4.0-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.4.0/Desmonta-0.4.0-windows.zip) |
-| **Linux** 64 bits | [Desmonta-0.4.0-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.4.0/Desmonta-0.4.0-linux.tar.gz) |
+| **Android** 7 ou mais novo (64 bits) | [Desmonta-0.5.0.apk](https://github.com/gabesvr/desmonta/releases/download/v0.5.0/Desmonta-0.5.0.apk) |
+| **Windows** 64 bits | [Desmonta-0.5.0-windows.zip](https://github.com/gabesvr/desmonta/releases/download/v0.5.0/Desmonta-0.5.0-windows.zip) |
+| **Linux** 64 bits | [Desmonta-0.5.0-linux.tar.gz](https://github.com/gabesvr/desmonta/releases/download/v0.5.0/Desmonta-0.5.0-linux.tar.gz) |
 
 O jogo não está na Play Store: no Android, abra o APK e permita a instalação de fontes desconhecidas quando o celular pedir. No Windows, pode aparecer o aviso do SmartScreen, porque o programa não tem assinatura digital.
 
@@ -32,10 +32,15 @@ O jogo não está na Play Store: no Android, abra o APK e permita a instalação
 - **Peças de duas camadas**, **portas trancadas** e peças que só andam em uma direção
 - **Congelar, Martelo e Ímã** para quando apertar
 - Combos, moedas, estrelas e um pote que enche com os caquinhos
+- **Loja** com as moedas que você ganha jogando: 4 temas, 5 roupinhas para o mascote, 4 kits de efeito e 4 músicas de vitória, tudo só visual e sonoro
+- **Minha música**: escolha um trecho de uma música sua para tocar na vitória; o arquivo não sai do aparelho
+- **Avisa quando sai versão nova**, e funciona inteiro sem internet
 - Trilha **lofi**
 - Sem anúncios e sem compras
 
 <img src="docs/capturas.webp" alt="Tela inicial e fases 9, 18, 28 e 40">
+
+<img src="docs/loja.webp" alt="Loja com temas, mascote e efeitos, e fases nos temas Sakura, Noite lofi, Doceria e Espaço">
 
 ## Para desenvolver
 
@@ -47,6 +52,7 @@ godot --headless --import                 # primeira vez
 godot --path .                            # jogar
 godot --headless -s tests/run.gd          # testes
 godot --headless -s tests/hints.gd        # bagunça cada fase e sai dela só com as dicas
+godot --headless -s tests/shop.gd         # loja; há também songs.gd, update.gd e themes.gd -- volta
 tools/save_test.sh 28                     # mata o jogo no meio da fase e confere o save
 mkdir -p build
 godot --headless --export-debug Android build/desmonta.apk
@@ -71,7 +77,11 @@ tools/assets.sh --sem-icones && godot --headless --import
 | `scripts/board.gd` | tabuleiro 3D e animações |
 | `scripts/main.gd` | telas e fluxo do jogo |
 | `scripts/jar.gd` | pote |
-| `scripts/crumbs.gd` | caquinhos |
+| `scripts/crumbs.gd` | caquinhos e partículas dos kits |
+| `scripts/shop.gd`, `scripts/shop_screen.gd` | itens da loja e a tela dela |
+| `scripts/themes.gd` | temas de mesa, bandeja e céu |
+| `scripts/songs.gd` | músicas de vitória e "Minha música" |
+| `scripts/update.gd` | aviso de versão nova |
 
 ## Créditos
 

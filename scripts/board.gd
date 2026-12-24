@@ -25,6 +25,7 @@ var finger := Vector2.ZERO
 var grab := Vector2.ZERO
 var pos := Vector2.ZERO
 var lean := Vector2.ZERO
+var dragged := 0.0          # quanto a peça andou desde a última partícula do rastro
 var bumped := 0.0
 var exiting := 0
 var auto_target = null      # usado pelo demo/teste
@@ -66,12 +67,13 @@ func build(level: Dictionary, n: int, saved: Array = []) -> void:
 		tm.set_shader_parameter("wall", Color("5b2350")); tm.set_shader_parameter("floor_a", Color("3a1636")); tm.set_shader_parameter("floor_b", Color("45193f"))
 	elif int(level.hard) == 1:
 		tm.set_shader_parameter("wall", Color("2b3f86")); tm.set_shader_parameter("floor_a", Color("1b2857")); tm.set_shader_parameter("floor_b", Color("213067"))
+	Themes.tray(tm, int(level.hard))
 	inst(mesh_of("res://assets/models/trays/%d.glb" % n), tm, tray)
 	for k in lg.gates.size(): _gate(k)
 	for i in lg.blocks.size():
 		if lg.blocks[i].alive: _block(i)
 		else: views.append({"root": null, "mat": null, "mesh": null, "ice": null, "label": null})
-	crumbs = Crumbs.new(); add_child(crumbs); crumbs.setup(mesh_of("res://assets/models/crumb.glb"))
+	crumbs = Crumbs.new(); add_child(crumbs); crumbs.setup(mesh_of("res://assets/models/crumb.glb"), Shop.now("fx"))
 
 func _gate(k: int) -> void:
 	var g: Dictionary = lg.gates[k]; var r := Node3D.new(); tray.add_child(r)
@@ -188,7 +190,7 @@ func _process(dt: float) -> void:
 	bumped = maxf(0, bumped - dt)
 	if held < 0: return
 	var i := held; var want: Vector2 = auto_target if auto_target != null else finger - grab
-	var goal := pos.lerp(want, 1.0 - exp(-dt * 38.0)); var q := lg.slide(i, pos, goal); var v := (q - pos) / maxf(dt, .001); pos = q
+	var goal := pos.lerp(want, 1.0 - exp(-dt * 38.0)); var q := lg.slide(i, pos, goal); var v := (q - pos) / maxf(dt, .001); _trail(i, q - pos); pos = q
 	lean = lean.lerp(v.limit_length(22.0), 1.0 - exp(-dt * 14.0))
 	var r: Node3D = views[i].root; r.position = r.position.lerp(to3(pos, i, .13), 1.0 - exp(-dt * 60.0)); r.rotation = Vector3(lean.y * .006, 0, -lean.x * .006)
 	# empurrando contra uma porta da mesma cor?
@@ -203,6 +205,18 @@ func _process(dt: float) -> void:
 			continue
 		_leave(i, c, g); return
 
+## Rastro do kit: sai das células de trás da peça, no lugar que ela acabou de deixar.
+func _trail(i: int, step: Vector2) -> void:
+	dragged += step.length()
+	if dragged < .22: return
+	var n := mini(int(dragged / .22), 3); dragged = 0.0
+	var d := Vector2i(int(signf(step.x)), 0) if absf(step.x) > absf(step.y) else Vector2i(0, int(signf(step.y)))
+	var b: Dictionary = lg.blocks[i]; var back: Array = b.s.filter(func(s): return not b.s.has(Vector2i(s) - d))
+	if back.is_empty(): return
+	for k in n:
+		var c := Vector2(back.pick_random()) + Vector2(.5, .5) - Vector2(d) * .45 + Vector2(d.y, d.x) * randf_range(-.4, .4)
+		crumbs.trail(to3(pos, i) + Vector3(c.x - b.w * .5, 0, c.y - b.h * .5), Pal.BLOCK[b.c])
+
 func _pulse(g: int, a := 1.0) -> void:
 	create_tween().tween_method(func(x): gviews[g].mat.set_shader_parameter("pulse", x), a, 0.0, .45)
 
@@ -216,7 +230,7 @@ func _leave(i: int, c: Vector2i, g: int) -> void:
 	Sfx.play("shred%d" % randi_range(1, 3), randf_range(.92, 1.12) * (1.15 if b.s.size() < 3 else 1.0)); Save.buzz(35); _pulse(g); bump.emit(.10 + .02 * b.s.size())
 	var mid := to3(Vector2(c), i) + side * 0
 	mid = Vector3(mid.x, 0, gp.z) if gt.side % 2 == 0 else Vector3(gp.x, 0, mid.z)
-	var spray := func(n: int): for k in n: crumbs.burst(mid + side * randf_range(-.5, .5) * wide + Vector3.UP * .75, dir * .5, col, 1)
+	var spray := func(n: int): for k in n: crumbs.out(mid + side * randf_range(-.5, .5) * wide + Vector3.UP * .75, dir * .5, col, 1)
 	if not gone:   # casca dupla: rói a camada de fora e volta com a cor de dentro
 		var nc: Color = Pal.BLOCK[b.c]; var t := create_tween()
 		t.tween_property(r, "position", base + dir * .16 + Vector3.UP * .1, .1); t.tween_callback(func(): spray.call(10 + b.s.size() * 5); scored.emit(mid, col, b.s.size()); Sfx.play("pop"))
@@ -265,7 +279,7 @@ func smash(list: Array, lift: bool) -> void:
 		var b: Dictionary = lg.blocks[i]; var n: int = b.s.size() * (2 if b.in >= 0 else 1); var r: Node3D = views[i].root; var col: Color = Pal.BLOCK[b.c]
 		lg.kill(i)
 		var end := func():
-			for s in b.s: crumbs.burst(r.position + Vector3(s.x + .5 - b.w * .5, .5, s.y + .5 - b.h * .5), Vector3.ZERO, col, 9, 1.0, .5)
+			for s in b.s: crumbs.out(r.position + Vector3(s.x + .5 - b.w * .5, .5, s.y + .5 - b.h * .5), Vector3.ZERO, col, 9, 1.0, .5)
 			scored.emit(r.position, col, n); r.queue_free(); bump.emit(.2); Save.buzz(40)
 		if lift:
 			var t := create_tween(); t.tween_property(r, "position:y", 2.6, .45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT); t.parallel().tween_property(r, "rotation", Vector3(randf_range(-.4, .4), randf_range(-1, 1), randf_range(-.4, .4)), .45); t.tween_callback(end); t.tween_callback(func(): Sfx.play("hit", 1.2, -4))

@@ -10,14 +10,19 @@ var haptics := true
 var music := true
 var runs := {}           # fase -> partida pela metade (tabuleiro e relógio)
 var last := 0           # última partida deixada pela metade (0 = nenhuma)
+var owned := {}          # "tipo/id" -> true, comprado ou ganhado na loja
+var using := {}          # tipo -> id em uso
 var persist := true
+var path := PATH         # os testes usam outro arquivo
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--demo") and not "--save" in OS.get_cmdline_user_args(): persist = false
-	if not persist: return
+	if persist: read()
+
+func read() -> void:
 	var c := ConfigFile.new()
-	if c.load(PATH) != OK and c.load(PATH + ".bak") != OK: return
+	if c.load(path) != OK and c.load(path + ".bak") != OK: return
 	level = c.get_value("p", "level", level)
 	stars = c.get_value("p", "stars", stars)
 	coins = c.get_value("p", "coins", coins)
@@ -27,16 +32,18 @@ func _ready() -> void:
 	music = c.get_value("p", "music", music)
 	runs = c.get_value("p", "runs", runs)
 	last = c.get_value("p", "last", last)
+	owned = c.get_value("p", "owned", owned)
+	using = c.get_value("p", "using", using)
 
 func store() -> void:
 	if not persist: return
 	var c := ConfigFile.new()
-	for k in ["level", "stars", "coins", "boosters", "sound", "haptics", "music", "runs", "last"]: c.set_value("p", k, get(k))
+	for k in ["level", "stars", "coins", "boosters", "sound", "haptics", "music", "runs", "last", "owned", "using"]: c.set_value("p", k, get(k))
 	# grava ao lado e só depois troca: se o celular desligar no meio, sobra uma cópia inteira
-	if c.save(PATH + ".tmp") != OK: return
+	if c.save(path + ".tmp") != OK: return
 	var d := DirAccess.open("user://")
-	if d.file_exists(PATH): d.rename(PATH, PATH + ".bak")
-	d.rename(PATH + ".tmp", PATH)
+	if d.file_exists(path): d.rename(path, path + ".bak")
+	d.rename(path + ".tmp", path)
 
 func keep_run(n: int, r: Dictionary) -> void: runs[n] = r; last = n; store()
 

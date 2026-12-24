@@ -8,6 +8,8 @@ var p := AudioStreamPlayer.new()
 var rain := AudioStreamPlayer.new()
 var lp := AudioEffectLowPassFilter.new()
 var cut := 20000.0
+var duck := false           # quase some enquanto toca a música de vitória
+var vol := -6.0
 var title := ""
 
 func _ready() -> void:
@@ -32,7 +34,9 @@ func apply() -> void:
 
 func muffle(on: bool) -> void: cut = 650.0 if on else 20000.0
 func rainy(on: bool) -> void: create_tween().tween_property(rain, "volume_db", -7.0 if on else -60.0, 2.5)
-func _process(dt: float) -> void: lp.cutoff_hz = exp(lerpf(log(lp.cutoff_hz), log(cut), 1.0 - exp(-dt * 6.0)))
+func _process(dt: float) -> void:
+	lp.cutoff_hz = exp(lerpf(log(lp.cutoff_hz), log(cut), 1.0 - exp(-dt * 6.0)))
+	vol = lerpf(vol, -46.0 if duck else -6.0, 1.0 - exp(-dt * 7.0)); AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), vol)
 
 func _notification(w: int) -> void:
 	if w == NOTIFICATION_APPLICATION_PAUSED: p.stream_paused = true; rain.stream_paused = true
