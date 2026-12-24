@@ -25,10 +25,16 @@ if [ $cmd = dar ]; then
 fi
 
 # senha e token entram por stdin ou descritor, nunca na linha de comando (apareceriam no ps)
-read -rp "E-mail do administrador: " a_mail; read -rsp "Senha: " a_pass; echo
+read -rp "E-mail do administrador: " a_mail
+if [ $cmd = admin ]; then   # conta separada da de jogador: nome@ vira nome+admin@, que cai na mesma caixa no Gmail
+  [[ $a_mail == *@*.* ]] || die "Digite um e-mail."
+  [[ $a_mail == *+admin@* ]] || a_mail="${a_mail%@*}+admin@${a_mail##*@}"
+  echo "A conta de administrador será: $a_mail"
+fi
+read -rsp "Senha: " a_pass || die "Sem senha."; echo
+while [ $cmd = admin ] && [ ${#a_pass} -lt 14 ]; do read -rsp "Curta demais: use 14 letras ou mais. Senha nova: " a_pass || die "Sem senha."; echo; done
 login() { printf '%s\n%s\n' "$a_mail" "$a_pass" | jq -Rn '{email:input,password:input,returnSecureToken:true}' | curl -sS "$AUTH$1?key=$KEY" -H 'Content-Type: application/json' -d @-; }
 if [ $cmd = admin ]; then
-  [ ${#a_pass} -ge 14 ] || die "Use uma senha de pelo menos 14 caracteres."
   r=$(login signUp); uid=$(jq -r '.localId // empty' <<<"$r"); [ -n "$uid" ] || die "Não criou: $(jq -r .error.message <<<"$r")"
   echo "Conta criada. Falta marcar como administrador: crie no Firestore o documento admins/$uid"; exit
 fi
