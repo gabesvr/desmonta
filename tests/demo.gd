@@ -107,7 +107,10 @@ func run(w: String) -> void:
 			s.in_browser = true; await Cloud.google_token(JSON.stringify({"sub": "g%d" % randi(), "email": "g%d@example.com" % randi(), "email_verified": true})); await wait(2.0); print("GOOGLE tela=%s confirmado=%s por=%s" % [m.screen.name, Cloud.verified, Cloud.provider])
 			AccountScreen.erase(m); await wait(.4); send.call(m.pop, "Excluir para sempre"); await wait(2.0); print("EXCLUIU tela=%s logado=%s janela=%s" % [m.screen.name, Cloud.uid != "", m.pop != null])
 			Cloud.auth_url = "http://127.0.0.1:1/"; Save.level = 7; m.home(); await wait(1.0); await shot("acc_offline"); s = m.screen.get_child(0); send.call(s, "Continuar sem internet"); await wait(.8); print("SEM INTERNET tela=%s" % m.screen.name)
-		"select": Save.level = 63; Save.stars = {1: 3, 2: 2, 3: 3, 13: 3, 14: 1, 50: 3, 60: 1, 62: 2}; m.select(); await wait(1.2); await shot("select")
+		"select": Save.level = 63; Save.stars = {1: 3, 2: 2, 3: 3, 13: 3, 14: 1, 50: 3, 60: 1, 62: 2}; m.select(); await wait(1.2); await shot("select"); Save.stars[1002] = 2; m.select(true); await wait(1.2); await shot("select_desafio")
+		"desafio":   # joga o primeiro até o fim, confere que o progresso normal não muda, e para no meio do segundo
+			Save.level = 7; m.select(true); m.game(1001); await wait(2.0); await play(1001); await wait(3.0); await shot("desafio_fim"); print("DESAFIO nível=%d estrelas=%s moedas=%d" % [Save.level, Save.stars, Save.coins])
+			m.game(1002); await wait(2.0); await shot("desafio_2"); await play(1002, 0, 4); m.home(); await wait(1.2); await shot("desafio_home"); print("CONTINUA último=%d" % Save.last); m.game(1050); await wait(2.0); await shot("desafio_50"); m.select(); await wait(.6); print("ABA desafio=%s" % m.mode_hard)
 		"pause": m.game(12); await wait(2.2); m.pause(); await wait(.7); await shot("pause")
 		"over": m.game(12); await wait(2.2); m.started = true; m.spent = m.limit * .6 - .5; await wait(2); await shot("over2"); m.spent = m.limit * 3; await wait(1); await shot("over1"); print("OVER acabou=%s estrelas=%d" % [m.ended, m._stars()]); await play(12)
 		"hint":
@@ -144,7 +147,7 @@ func run(w: String) -> void:
 			await wait(2.0); await shot("%d_a" % n)
 			if not still: await play(n)
 func play(n: int, from := 0, to := 9999) -> void:
-	var b: Board = m.board; var c := 0; var sol: Array = m.levels[n - 1].sol
+	var b: Board = m.board; var c := 0; var sol: Array = m.lv(n).sol
 	for s in sol.slice(from, to):
 		var i := int(s[0]); var goal := Vector2i(int(s[1]), int(s[2])); var way := b.lg.path(i, goal)
 		if way.is_empty(): print("FASE %d ERRO caminho" % n); return

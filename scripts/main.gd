@@ -7,11 +7,15 @@ const HELP_MORE := 15.0       # depois, até mostrar o caminho
 const STAR_OFF := Color(.35, .6, .6, .28)
 const STAR := [0.6, 0.85]     # fração do tempo da fase para 3 e para 2 estrelas
 const NAMES := {"freeze": "Congelar", "hammer": "Martelo", "magnet": "Ímã", "hint": "Dica"}
-const TIPS := {1: "Arraste a peça até a porta da mesma cor", 6: "A seta mostra para onde a peça desliza", 8: "Peças só saem se couberem na porta", 10: "Fase xadrez: comece perto das portas",
+const HARD := 1000              # Desafio 1 = fase 1001: estrelas e partidas guardadas ficam separadas das normais
+const TIPS := {1001: "O cadeado abre quando a peça com a chave sai", 1009: "O caixote quebra quando outras peças saem", 1012: "No tapete só passa peça da mesma cor", 1014: "Três cores: a peça sai por três portas, uma de cada vez",
+	1: "Arraste a peça até a porta da mesma cor", 6: "A seta mostra para onde a peça desliza", 8: "Peças só saem se couberem na porta", 10: "Fase xadrez: comece perto das portas",
 	11: "O gelo quebra quando outras peças saem", 16: "Miolo de outra cor: a peça tem duas camadas", 21: "Porta trancada: tire outras peças para abrir",
 	41: "Pode sair: a fase continua de onde parou", 81: "O cadeado abre quando a peça com a chave sai", 92: "No tapete só passa peça da mesma cor",
 	97: "O caixote quebra quando outras peças saem", 102: "Três cores: a peça sai por três portas, uma de cada vez"}
 var levels: Array
+var dares: Array               # as fases do modo Desafio
+var mode_hard := false         # aba aberta na tela de fases
 var cam: Camera3D
 var ui: Control
 var screen: Control            # tela atual
@@ -63,7 +67,7 @@ var asked := false            # já pediu para entrar de novo nesta sessão
 
 func _ready() -> void:
 	randomize(); UI.init()
-	levels = Logic.all()
+	levels = Logic.all(); dares = Logic.all(true)
 	# quem já tinha terminado tudo ganha as fases novas ao atualizar
 	while Save.level < levels.size() and Save.stars.has(Save.level): Save.level += 1
 	_world()
@@ -172,12 +176,20 @@ func _screen(nm: String) -> Control:
 ## Guarda a partida em andamento (posições, relógio e o que já saiu).
 func _keep() -> void:
 	if not board or not started or ended or board.lg.alive == 0: return
-	saved_at = 0; Save.keep_run(n, {"key": Logic.key(levels[n - 1]), "blocks": board.lg.snapshot(), "left": limit - spent, "frost": frost})
+	saved_at = 0; Save.keep_run(n, {"key": Logic.key(lv(n)), "blocks": board.lg.snapshot(), "left": limit - spent, "frost": frost})
+
+## A fase pelo número; {} se não existir.
+func lv(i: int) -> Dictionary:
+	var l := dares if i > HARD else levels; i -= HARD if i > HARD else 0
+	return l[i - 1] if i >= 1 and i <= l.size() else {}
+
+static func title(i: int) -> String: return "Desafio %d" % (i - HARD) if i > HARD else "Fase %d" % i
 
 ## A partida guardada da fase, se ainda servir ({} = nenhuma).
 func _run(level_n: int) -> Dictionary:
+	if lv(level_n).is_empty(): return {}
 	var r: Dictionary = Save.runs.get(level_n, {})
-	return r if r and r.key == Logic.key(levels[level_n - 1]) else {}
+	return r if r and r.key == Logic.key(lv(level_n)) else {}
 
 func _drop_board() -> void:
 	_keep(); _unhelp(); plan = []; wants = false; guided = false; if solver: solver.stop = true; solver = null
@@ -199,13 +211,13 @@ func home() -> void:
 	var logo := UI.label("desmonta", 208, UI.ink()); if Themes.LOOKS.has(Shop.now("theme")): logo.add_theme_constant_override("outline_size", 22); logo.add_theme_color_override("font_outline_color", Color(Pal.INK, .75))
 	_put(logo, Control.PRESET_TOP_LEFT, Vector2(66, 120 + safe_top)); _sculpture(); _radio()
 	var lvl := mini(Save.level, levels.size())
-	if Save.last > 0 and Save.last <= levels.size() and _run(Save.last): lvl = Save.last
+	if _run(Save.last): lvl = Save.last
 	var half := not _run(lvl).is_empty()
-	var play := UI.button(("Continuar fase %d" if half else "Jogar fase %d") % lvl, Pal.RED, func(): game(lvl), "play", 74, Vector2(936, 208), 54); play.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT; play.alignment = HORIZONTAL_ALIGNMENT_LEFT; for k in ["normal", "hover", "pressed", "hover_pressed"]: play.get_theme_stylebox(k).content_margin_left = 60; play.get_theme_stylebox(k).content_margin_right = 52
+	var play := UI.button(("Continuar " if half else "Jogar ") + title(lvl).to_lower(), Pal.RED, func(): game(lvl), "play", 74, Vector2(936, 208), 54); play.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT; play.alignment = HORIZONTAL_ALIGNMENT_LEFT; for k in ["normal", "hover", "pressed", "hover_pressed"]: play.get_theme_stylebox(k).content_margin_left = 60; play.get_theme_stylebox(k).content_margin_right = 52
 	_put(play, Control.PRESET_CENTER_BOTTOM, Vector2(0, -412 - safe_bot)); UI.pop_in(play, .2)
 	play.resized.connect(func(): play.pivot_offset = play.size / 2)
 	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 22); var wide := Vector2(297, 196)
-	for b in [UI.button("Fases", Pal.PAPER, select, "grid", 42, wide), UI.button("Loja", Pal.PAPER, shop, "shop", 42, wide), UI.button("Opções", Pal.PAPER, options, "options", 42, wide)]: b.add_theme_constant_override("icon_max_width", 64); b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.add_theme_font_override("font", UI.body); row.add_child(b)
+	for b in [UI.button("Fases", Pal.PAPER, func(): select(false), "grid", 42, wide), UI.button("Loja", Pal.PAPER, shop, "shop", 42, wide), UI.button("Opções", Pal.PAPER, options, "options", 42, wide)]: b.add_theme_constant_override("icon_max_width", 64); b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP; b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.add_theme_font_override("font", UI.body); row.add_child(b)
 	_put(row, Control.PRESET_CENTER_BOTTOM, Vector2(0, -192 - safe_bot)); UI.pop_in(row, .3)
 	var by := Button.new(); by.flat = true; by.focus_mode = Control.FOCUS_NONE; by.text = "Desenvolvido por Gabriel Vieira"; by.add_theme_font_override("font", UI.body); by.add_theme_font_size_override("font_size", 38)
 	for k in ["font_color", "font_hover_color", "font_pressed_color"]: by.add_theme_color_override(k, Color("fff3dc") if Themes.LOOKS.has(Shop.now("theme")) else Pal.INK)
@@ -297,32 +309,38 @@ func _toys() -> void:
 	cam_base = cam.basis.z * 30; cam.position = cam_base
 	toys = House.new(); add_child(toys)
 
-func select() -> void:
+## Tela de fases, com a escolha do modo: Normal abre uma por vez, Desafio já vem toda aberta.
+func select(hard := mode_hard) -> void:
+	mode_hard = hard; var list := dares if hard else levels; var add := HARD if hard else 0
 	_drop_board(); _screen("Fases"); cam_base = cam.basis.z * 30; cam.position = cam_base; _scenery(0)
 	_put(UI.button("", Pal.PAPER, home, "back"), Control.PRESET_TOP_LEFT, Vector2(36, 40 + safe_top)); _put(UI.label("Fases", 84, UI.ink()), Control.PRESET_CENTER_TOP, Vector2(0, 50 + safe_top)); _put(UI.coins(), Control.PRESET_TOP_RIGHT, Vector2(-36, 62 + safe_top))
-	var sc := ScrollContainer.new(); sc.set_anchors_preset(Control.PRESET_FULL_RECT); sc.offset_top = 210 + safe_top; sc.offset_left = 50; sc.offset_right = -50; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; screen.add_child(sc)
+	var sc := ScrollContainer.new(); sc.set_anchors_preset(Control.PRESET_FULL_RECT); sc.offset_top = (450 if hard else 372) + safe_top; sc.offset_left = 50; sc.offset_right = -50; sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER; screen.add_child(sc)
+	var tabs := HBoxContainer.new(); tabs.add_theme_constant_override("separation", 20)
+	for k in 2: var on: bool = (k == 1) == hard; tabs.add_child(UI.button(["Normal", "Desafio"][k], (Pal.BLOCK[5] if k else Pal.BLOCK[4]) if on else Pal.PAPER, func(): if not on: select(k == 1), "", 50, Vector2(478, 124)))
+	_put(tabs, Control.PRESET_CENTER_TOP, Vector2(0, 212 + safe_top))
+	if hard: _put(UI.label("As mais difíceis do jogo. Todas têm solução.", 38, UI.ink(), UI.body), Control.PRESET_CENTER_TOP, Vector2(0, 362 + safe_top))
 	var gr := GridContainer.new(); gr.columns = 4; gr.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_CENTER; gr.add_theme_constant_override("h_separation", 26); gr.add_theme_constant_override("v_separation", 26); sc.add_child(gr)
-	for i in range(1, levels.size() + 1):
-		var open := i <= Save.level; var hd := int(levels[i - 1].hard); var col: Color = Pal.AQUA if not open else [Pal.BLOCK[4], Pal.BLOCK[1], Pal.BLOCK[5]][hd]
-		var b := UI.button(str(i), col, func(): game(i), "", 72, Vector2(225, 225), 44); b.disabled = not open; b.mouse_filter = Control.MOUSE_FILTER_PASS
+	for i in range(1, list.size() + 1):
+		var open := hard or i <= Save.level; var hd := int(list[i - 1].hard); var col: Color = Pal.AQUA if not open else [Pal.BLOCK[4], Pal.BLOCK[1], Pal.BLOCK[5]][hd]
+		var b := UI.button(str(i), col, func(): game(add + i), "", 72, Vector2(225, 225), 44); b.disabled = not open; b.mouse_filter = Control.MOUSE_FILTER_PASS
 		var ds := UI.box(Color(Pal.PAPER, .55), 44, 13); b.add_theme_stylebox_override("disabled", ds); b.add_theme_color_override("font_disabled_color", Color("7d8c8d")); gr.add_child(b)
-		if open and Save.stars.has(i):
+		if open and Save.stars.has(add + i):
 			var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 0); h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			for s in Save.stars[i]: h.add_child(UI.image("star", 50))
+			for s in Save.stars[add + i]: h.add_child(UI.image("star", 50))
 			b.add_child(h); h.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); h.offset_top = -72; h.offset_bottom = -20
 		if i <= 28: UI.pop_in(b, .02 + ((i - 1) / 4 + (i - 1) % 4) * .035)
 	await get_tree().process_frame
-	if is_instance_valid(sc): sc.scroll_vertical = maxi(0, (mini(Save.level, levels.size()) - 1) / 4 * 251 - 500)
+	if is_instance_valid(sc): sc.scroll_vertical = 0 if hard else maxi(0, (mini(Save.level, levels.size()) - 1) / 4 * 251 - 500)
 
 # ---------------- partida ----------------
 func game(level_n: int, fresh := false) -> void:
 	_drop_board(); if fresh: Save.drop_run(level_n)
-	n = level_n; var l: Dictionary = levels[n - 1]; var run := _run(n); _screen("Partida")
+	n = level_n; var l := lv(n); var run := _run(n); _screen("Partida")
 	_scenery(n); Music.muffle(false); board = Board.new(); board.cam = cam; add_child(board); board.build(l, n, run.get("blocks", [])); _frame(); _frame_stage()
 	limit = float(l.time); spent = limit - run.get("left", limit); frost = run.get("frost", 0.0); saved_at = 0; started = false; ended = false; stuck = 0; help_at = HELP_AFTER; help_stage = 0; running = true
 	var tl := HBoxContainer.new(); tl.add_theme_constant_override("separation", 18); tl.add_child(UI.button("", Pal.PAPER, pause, "pause")); tl.add_child(UI.button("", Pal.PAPER, func(): game(n, true), "restart")); _put(tl, Control.PRESET_TOP_LEFT, Vector2(36, 40 + safe_top))
 	var hd := int(l.hard); var mid := VBoxContainer.new(); mid.add_theme_constant_override("separation", -6); mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mid.add_child(UI.label("Fase %d" % n, 46)); timer_l = UI.label("", 92); mid.add_child(timer_l); stars_ui = []; lit = _stars()
+	mid.add_child(UI.label(title(n), 46)); timer_l = UI.label("", 92); mid.add_child(timer_l); stars_ui = []; lit = _stars()
 	if limit > 0:
 		var sr := HBoxContainer.new(); sr.alignment = BoxContainer.ALIGNMENT_CENTER; sr.add_theme_constant_override("separation", 4); sr.mouse_filter = Control.MOUSE_FILTER_IGNORE; mid.add_child(sr)
 		for i in 3: var im := UI.image("star", 52); sr.add_child(im); stars_ui.append(im); if i >= lit: im.modulate = STAR_OFF
@@ -384,7 +402,7 @@ func _exit_tree() -> void:
 ## Procura a próxima saída fora da thread principal e mostra quando achar.
 func _help() -> void:
 	if plan: _show_help(); return
-	var s := Solver.new(levels[n - 1], board.lg.snapshot()); solver = s
+	var s := Solver.new(lv(n), board.lg.snapshot()); solver = s
 	var th := Thread.new(); threads.append(th); th.start(func(): var out := s.next_exit(); _helped.call_deferred(s, out, th))
 
 func _helped(s: Solver, out: Array, th: Thread) -> void:
@@ -515,12 +533,14 @@ func pause() -> void:
 func win() -> void:
 	if ended: return
 	ended = true; running = false; Save.drop_run(n); _unhelp(); var st := _stars()
-	var gain := 20 + 10 * st + int(levels[n - 1].hard) * 30; Save.level = maxi(Save.level, mini(n + 1, levels.size())); Save.stars[n] = maxi(st, Save.stars.get(n, 0)); Save.store()
+	var dare := n > HARD; var gain := 10 * st + (150 if dare else 20 + int(lv(n).hard) * 30)
+	if not dare: Save.level = maxi(Save.level, mini(n + 1, levels.size()))
+	Save.stars[n] = maxi(st, Save.stars.get(n, 0)); Save.store()
 	board.outro(); Songs.win(); Save.buzz(60)
 	for i in 5: board.crumbs.burst(Vector3(randf_range(-2.5, 2.5), .5, randf_range(-3, 3)), Vector3.ZERO, Pal.BLOCK[i], 34, 1.5, 1.4)
 	var b := board; await get_tree().create_timer(.8).timeout
 	if b != board: return
-	var v := _popup(); var last := n >= levels.size(); v.add_child(UI.label("Tudo desmontado!", 84))
+	var v := _popup(); var last := lv(n + 1).is_empty(); v.add_child(UI.label("Tudo desmontado!", 84))
 	var j := Jar.new(); j.glass = Color("e3e6df"); j.edge = Color("b0bcb9"); j.custom_minimum_size = Vector2(290, 390); j.size_flags_horizontal = Control.SIZE_SHRINK_CENTER; v.add_child(j); j.fill_from(jar)
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 12); v.add_child(h)
 	for i in 3:
@@ -530,4 +550,4 @@ func win() -> void:
 	var g := HBoxContainer.new(); g.alignment = BoxContainer.ALIGNMENT_CENTER; g.add_child(UI.image("coin", 72)); g.add_child(UI.label("+%d" % gain, 64)); v.add_child(g); UI.pop_in(g, 1.4)
 	get_tree().create_timer(1.45).timeout.connect(func(): Sfx.play("coin"))
 	Save.coins += gain; Save.store()
-	v.add_child(UI.button("Ver fases" if last else "Próxima fase", Pal.RED, (select if last else func(): game(n + 1)), "grid" if last else "play", 62, Vector2(0, 160)))
+	v.add_child(UI.button("Ver fases" if last else "Próxima fase", Pal.RED, (func(): select(dare) if last else game(n + 1)), "grid" if last else "play", 62, Vector2(0, 160)))

@@ -32,14 +32,8 @@ func _init(l: Dictionary) -> void:
 	for k in l.get("mats", []): mat[int(k[1]) * w + int(k[0])] = int(k[2])
 	for i in blocks.size(): _mark(i, i)
 
-## Todas as fases. Em desenvolvimento, DESMONTA_NOVAS=1 junta também levels/novas/N.json (buracos repetem a fase 1).
-static func all() -> Array:
-	var ls: Array = JSON.parse_string(FileAccess.get_file_as_string("res://levels/levels.json"))
-	if OS.is_debug_build() and OS.get_environment("DESMONTA_NOVAS") != "":
-		for n in range(ls.size() + 1, 201):
-			var p := "res://levels/novas/%d.json" % n
-			ls.append(JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else ls[0])
-	return ls
+## As fases normais e, com hard, as do modo Desafio.
+static func all(hard := false) -> Array: return JSON.parse_string(FileAccess.get_file_as_string("res://levels/desafio.json" if hard else "res://levels/levels.json"))
 
 ## Quantas camadas a peça ainda tem.
 static func layers(b: Dictionary) -> int: return 1 + int(b.in >= 0) + int(b.in2 >= 0)

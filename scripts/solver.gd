@@ -19,7 +19,10 @@ func _init(level: Dictionary, foto: Array) -> void:
 ## [[peça, x, y, porta ou -1], ...] terminando numa saída; [] se não achou dentro do limite.
 func next_exit(cap := 6000) -> Array:
 	var out := _search(cap, 2, 3)
-	return out if out or stop else _search(40000, 1, 6)   # caso raro: mais direto ao objetivo e com mais fôlego
+	for t in [[12000, 0, 1], [40000, 1, 6], [150000, 1, 0]]:   # casos raros: reto para o objetivo; por fim todos os tabuleiros, do mais perto ao mais longe
+		if out or stop: break
+		out = _search(t[0], t[1], t[2])
+	return out
 
 func _search(cap: int, wc: int, wb: int) -> Array:
 	_prepare()
@@ -43,7 +46,7 @@ func _search(cap: int, wc: int, wb: int) -> Array:
 			if s[i] != 255: for c in goods[i][s[i]]: occ[c] = i + 1
 		# quantas peças estão fora do lugar em relação a cada passo da solução gravada
 		var off := PackedInt32Array(); off.resize(refs.size())
-		for j in refs.size():
+		if wb: for j in refs.size():
 			for i in n: if s[i] != 255 and not refs[j].has(cls[i] * 256 + s[i]): off[j] += 1
 		var spots := []
 		for i in n:
@@ -61,7 +64,8 @@ func _search(cap: int, wc: int, wb: int) -> Array:
 				var p: int = spots[i][q]; var hh: int = hs[k] - zob.call(ci + s[i]) + zob.call(ci + p)
 				if seen.has(hh): continue
 				seen[hh] = true; var best := 999
-				for j in refs.size(): best = mini(best, off[j] + int(refs[j].has(ci + s[i])) - int(refs[j].has(ci + p)) + last - j)
+				if wb == 0: best = 0
+				else: for j in refs.size(): best = mini(best, off[j] + int(refs[j].has(ci + s[i])) - int(refs[j].has(ci + p)) + last - j)
 				var t := s.duplicate(); t[i] = p; var f: int = (cost[k] + 1) * wc + best * wb
 				if not open.has(f): open[f] = []
 				open[f].append(st.size()); low = mini(low, f); top = maxi(top, f)

@@ -20,7 +20,7 @@ func _go() -> void:
 func run(id: String) -> void:
 	load("res://scripts/shop.gd").trying = {"fx": id}; seed(5); m.started = false; root.get_node("Save").runs.clear(); m.game(n); await wait(2.8)
 	var b = m.board; var trail := 0; var exits := 0; var top := 0; var D: Array = load("res://scripts/logic.gd").D
-	for s in m.levels[n - 1].sol:
+	for s in m.lv(n).sol:
 		var i := int(s[0]); var goal := Vector2i(int(s[1]), int(s[2])); var way: Array = b.lg.path(i, goal)
 		b.press(Vector2(b.lg.blocks[i].x, b.lg.blocks[i].y) + Vector2(b.lg.blocks[i].s[0]) + Vector2(.5, .5))
 		if b.held != i: print("%s ERRO não pegou a peça %d" % [id, i]); break

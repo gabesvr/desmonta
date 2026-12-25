@@ -25,12 +25,13 @@ O jogo não está na Play Store: no Android, abra o APK e permita a instalação
 ## O jogo
 
 - **130 fases**, com dificuldade crescente e fases xadrez no caminho
+- **Modo Desafio**: mais 50 fases, desenhadas à mão, para quem quer sofrer. Já vêm todas abertas, têm solução e pagam mais moedas
 - **Sem derrota por tempo**: o relógio só decide quantas estrelas você ganha
 - **Dicas para quem travar**: se nenhuma peça sai há um tempo, o jogo mostra qual mexer e depois para onde levar
 - **Salva sozinho**: dá para sair no meio de uma fase e continuar de onde parou
 - **Gelo**, que só quebra quando outras peças saem
 - **Peças de duas camadas**, **portas trancadas** e peças que só andam em uma direção
-- **Chave e cadeado**, **tapete colorido**, **caixote** e **casca tripla** a partir da fase 81, onde o jogo fica difícil de verdade
+- **Chave e cadeado**, **tapete colorido**, **caixote** e **casca tripla** a partir da fase 81
 - **Congelar, Martelo, Ímã e Dica** para quando apertar
 - Combos, moedas, estrelas e um pote que enche com os caquinhos
 - **Loja** com as moedas que você ganha jogando: 5 temas com pinturas de Van Gogh e Hokusai que se mexem, 5 esculturas para a tela inicial, 4 kits de efeito e 4 músicas de vitória, tudo só visual e sonoro
@@ -55,7 +56,8 @@ Feito em **Godot 4.7**, com modelos do **Blender** e contas no **Firebase**. As 
 git clone https://github.com/gabesvr/desmonta.git && cd desmonta
 godot --headless --import                 # primeira vez
 godot --path .                            # jogar
-godot --headless -s tests/run.gd          # testes
+tools/testar.sh                           # todos os testes, uns 40 segundos
+godot --headless -s tests/run.gd          # joga a solução de todas as fases
 godot --headless -s tests/hints.gd        # bagunça cada fase e sai dela só com as dicas
 godot --headless -s tests/shop.gd         # loja; há também songs.gd, update.gd e themes.gd -- volta
 tools/save_test.sh 28                     # mata o jogo no meio da fase e confere o save

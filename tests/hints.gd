@@ -1,15 +1,16 @@
 extends SceneTree
-## godot --headless -s tests/hints.gd [-- de até] — bagunça cada fase como um jogador perdido faria
+static var SEEDS := int(OS.get_environment("SORTES")) if OS.get_environment("SORTES") else 3   # bagunças por fase
+## godot --headless -s tests/hints.gd [-- de até] — (131 a 180 = Desafio 1 a 50) bagunça cada fase como um jogador perdido faria
 ## e segue só as dicas até o fim, conferindo cada arraste pelas regras reais.
 func _init() -> void:
-	var ls: Array = Logic.all(); var bad := 0; var miss := 0; var asks := 0; var worst := 0; var slow := 0; var r := RandomNumberGenerator.new()
+	var ls: Array = Logic.all() + Logic.all(true); var bad := 0; var miss := 0; var asks := 0; var worst := 0; var slow := 0; var r := RandomNumberGenerator.new()
 	var a := OS.get_cmdline_user_args(); var lo := int(a[0]) if a else 1; var hi := int(a[1]) if a.size() > 1 else lo if a else ls.size()
 	for n in ls.size():
 		if n + 1 < lo or n + 1 > hi: continue
 		var lw := 0; var lm := 0; var lt := 0; var la := 0
-		for seed in 3:
+		for seed in SEEDS:
 			r.seed = n * 10 + seed; var g := Logic.new(ls[n]); var err := ""
-			var cut := [0, ls[n].sol.size() / 3, ls[n].sol.size() * 2 / 3][seed] as int
+			var cut := [0, ls[n].sol.size() / 3, ls[n].sol.size() * 2 / 3][seed % 3] as int
 			for m in ls[n].sol.slice(0, cut): go(g, m)
 			var guard := 0
 			while g.alive > 0 and err == "":

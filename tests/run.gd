@@ -1,8 +1,8 @@
 extends SceneTree
-## godot --headless -s tests/run.gd [-- de até] — joga a solução de todas as fases pelas regras reais,
+## godot --headless -s tests/run.gd [-- de até] — (131 a 180 = Desafio 1 a 50) joga a solução de todas as fases pelas regras reais,
 ## arrastando de forma contínua como um dedo.
 func _init() -> void:
-	var ls: Array = Logic.all(); var bad := 0
+	var ls: Array = Logic.all() + Logic.all(true); var bad := 0
 	var a := OS.get_cmdline_user_args(); var lo := int(a[0]) if a else 1; var hi := int(a[1]) if a.size() > 1 else lo if a else ls.size()
 	for n in ls.size():
 		if n + 1 < lo or n + 1 > hi: continue
